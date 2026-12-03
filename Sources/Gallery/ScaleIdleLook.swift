@@ -10,6 +10,9 @@ enum ScaleIdleLook {
     static let tape = 0.3
     /// Brightness of the reading when idle.
     static let reading = 0.7
+    /// The warm light the needle throws onto the reading when idle. The reading
+    /// sits in that light rather than emitting its own.
+    static let readingLight = Color(hex: 0xFFAE3D)
     /// Brightness of the needle when idle: it stays fully lit.
     static let needle = 1.0
     /// Brightness of the count, which sits in the scale's box: hidden when

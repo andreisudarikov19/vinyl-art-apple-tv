@@ -135,9 +135,12 @@ private struct ScaleCanvas: View {
 
     /// The reading: the group under the needle, in yolk. Idle drops it to 70%.
     private func drawReading(into context: inout GraphicsContext, size: CGSize) {
-        context.opacity = ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.reading, idle: idle)
+        var readingContext = context
+        readingContext.opacity = ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.reading, idle: idle)
+        // The reading sits in the needle's warm light, so it is lit, not lit by itself.
+        readingContext.addFilter(.shadow(color: ScaleIdleLook.readingLight.opacity(0.9 * idle), radius: 22))
         guard let reading = tape.reading(at: Int(position.rounded())) else { return }
-        context.draw(
+        readingContext.draw(
             Text(reading)
                 .font(Theme.mono(Theme.Size.reading, medium: true))
                 .foregroundStyle(Theme.yolk),
