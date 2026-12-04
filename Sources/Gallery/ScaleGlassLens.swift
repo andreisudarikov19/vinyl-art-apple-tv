@@ -359,20 +359,21 @@ private struct LensCanvas: View {
         context.opacity = tapeOpacity
     }
 
-    /// The reading: the group under the needle, in yolk. Idle drops it to 70%.
+    /// The reading: the group under the needle, in yolk. Idle drops it to 70%
+    /// and lights it from the needle, so it is brightest beside the needle and
+    /// falls to amber away from it.
     private func drawReading(into context: inout GraphicsContext, size: CGSize) {
         var readingContext = context
         readingContext.opacity = ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.reading, idle: idle)
-        // The reading sits in the needle's warm light, so it is lit, not lit by itself.
-        readingContext.addFilter(.shadow(color: ScaleIdleLook.readingLight.opacity(0.9 * idle), radius: 22))
         guard let reading = tape.reading(at: Int(position.rounded())) else { return }
-        readingContext.draw(
-            Text(reading)
-                .font(Theme.mono(Theme.Size.reading, medium: true))
-                .foregroundStyle(Theme.yolk),
-            at: CGPoint(x: size.width / 2, y: labelY),
-            anchor: .center
+        var text = readingContext.resolve(
+            Text(reading).font(Theme.mono(Theme.Size.reading, medium: true))
         )
+        text.shading = ScaleIdleLook.readingShading(
+            idle: idle,
+            light: CGPoint(x: size.width / 2, y: needleTop + 6)
+        )
+        readingContext.draw(text, at: CGPoint(x: size.width / 2, y: labelY), anchor: .center)
     }
 
     /// The needle: 4 pt yolk with a soft glow. It stays lit at idle, when `ScaleNeedleGlow` comes up around it.

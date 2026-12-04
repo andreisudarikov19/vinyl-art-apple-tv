@@ -19,6 +19,25 @@ struct ScaleIdleLookTests {
         #expect(ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.glow, idle: 1) == 1)
     }
 
+    @Test func inUseTheReadingIsPlainYolkEverywhere() {
+        for stop in ScaleIdleLook.readingColours(idle: 0) {
+            #expect(stop.colour == ScaleIdleLook.readingInUse)
+        }
+    }
+
+    @Test func atIdleTheReadingDimsWithDistanceFromTheNeedle() {
+        let stops = ScaleIdleLook.readingColours(idle: 1)
+        #expect(stops.first?.location == 0)
+        #expect(stops.last?.location == 1)
+        // Each stop is darker than the one nearer the needle.
+        let brightness = stops.map { $0.colour.r + $0.colour.g + $0.colour.b }
+        #expect(zip(brightness, brightness.dropFirst()).allSatisfy { $0 > $1 })
+        // Beside the needle it is lighter than yolk; far away, much darker.
+        let yolk = ScaleIdleLook.readingInUse
+        #expect(brightness[0] > yolk.r + yolk.g + yolk.b)
+        #expect(brightness[brightness.count - 1] < (yolk.r + yolk.g + yolk.b) / 2)
+    }
+
     @Test func thePathBetweenUseAndIdleIsLinear() {
         // Halfway through the 0.8 s change, a level sits halfway between its two ends.
         #expect(abs(ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.reading, idle: 0.5) - 0.85) < 1e-9)
