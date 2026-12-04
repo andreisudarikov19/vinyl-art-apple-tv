@@ -10,6 +10,38 @@ enum ScaleIdleLook {
     static let tape = 0.3
     /// Brightness of the reading when idle.
     static let reading = 0.7
+    /// When idle the reading is lit by the needle, not by itself: its colour
+    /// falls off with distance from the needle's light, from a warm highlight
+    /// beside the needle, through yolk, to a deep amber at the far end of a
+    /// long reading. Each stop is a distance in points and the colour there.
+    static let readingLitStops: [(distance: Double, colour: RGB)] = [
+        (0, RGB(r: 1.0, g: 0.88, b: 0.60)),
+        (34, RGB(r: 0.957, g: 0.769, b: 0.267)),
+        (70, RGB(r: 0.62, g: 0.40, b: 0.11)),
+        (120, RGB(r: 0.36, g: 0.21, b: 0.05)),
+    ]
+    /// Where the light falls to its last stop.
+    static let readingLightReach: Double = 120
+    /// The reading's own colour in use: yolk (`Theme.yolk`).
+    static let readingInUse = RGB(r: 0.957, g: 0.769, b: 0.267)
+
+    /// The reading's colour at each stop for `idle` 0...1: plain yolk in use,
+    /// the lit falloff when the halo is on, and a straight blend between.
+    static func readingColours(idle: Double) -> [(location: Double, colour: RGB)] {
+        readingLitStops.map { stop in
+            (stop.distance / readingLightReach, RGB.lerp(readingInUse, stop.colour, t: idle))
+        }
+    }
+
+    /// The reading's fill: a falloff centred on the needle's light.
+    static func readingShading(idle: Double, light: CGPoint) -> GraphicsContext.Shading {
+        .radialGradient(
+            Gradient(stops: readingColours(idle: idle).map { Gradient.Stop(color: $0.colour.color, location: $0.location) }),
+            center: light,
+            startRadius: 0,
+            endRadius: readingLightReach
+        )
+    }
     /// Brightness of the needle when idle: it stays fully lit.
     static let needle = 1.0
     /// Brightness of the count, which sits in the scale's box: hidden when
