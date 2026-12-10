@@ -186,4 +186,106 @@ struct GalleryArrangerTests {
         #expect(entries.map(\.group) == ["Pop", "Rock", "Unknown"])
         #expect(entries.map(\.release.releaseId) == [1, 1, 2])
     }
+
+    // MARK: - Opening where the last session left
+
+    /// Where the collection opens, as the app works it out: the stored
+    /// record's place in the list in the stored order.
+    private func openingIndex(_ opening: GalleryOpening, in releases: [CachedRelease]) -> Int {
+        GalleryArranger.index(
+            of: opening.recordID,
+            in: GalleryArranger.arrange(releases, sort: opening.sort, filter: nil)
+        )
+    }
+
+    private var shelf: [CachedRelease] {
+        [
+            release(id: 1, title: "Kind Of Blue", artist: "Miles Davis", year: 1959, daysAgo: 1),
+            release(id: 2, title: "Abbey Road", artist: "The Beatles", year: 1969, daysAgo: 3),
+            release(id: 3, title: "Blue Train", artist: "John Coltrane", year: 1957, daysAgo: 2),
+            release(id: 4, title: "Zuma", artist: "Neil Young", year: 1975, daysAgo: 4),
+        ]
+    }
+
+    @Test func opensOnTheStoredRecordInTheStoredOrder() {
+        // Recently added: 1, 3, 2, 4. Artist: 3, 1, 4, 2. Album: 2, 3, 1, 4. Year: 3, 1, 2, 4.
+        #expect(openingIndex(GalleryOpening(sort: .recentlyAdded, recordID: 2), in: shelf) == 2)
+        #expect(openingIndex(GalleryOpening(sort: .artist, recordID: 2), in: shelf) == 3)
+        #expect(openingIndex(GalleryOpening(sort: .album, recordID: 2), in: shelf) == 0)
+        #expect(openingIndex(GalleryOpening(sort: .year, recordID: 2), in: shelf) == 2)
+        #expect(openingIndex(GalleryOpening(sort: .year, recordID: 4), in: shelf) == 3)
+    }
+
+    @Test func opensAtTheStartWhenTheStoredRecordHasLeftTheCollection() {
+        for sort in GallerySort.allCases {
+            #expect(openingIndex(GalleryOpening(sort: sort, recordID: 99), in: shelf) == 0)
+        }
+    }
+
+    @Test func opensAtTheStartWhenNoRecordIsStored() {
+        for sort in GallerySort.allCases {
+            #expect(openingIndex(GalleryOpening(sort: sort, recordID: nil), in: shelf) == 0)
+        }
+    }
+
+    @Test func opensAtTheStartOfAnEmptyLibrary() {
+        #expect(openingIndex(GalleryOpening(sort: .artist, recordID: 2), in: []) == 0)
+    }
+
+    @Test func aRecordUnderSeveralGenresOpensAtItsFirstPlaceInTheGenreOrder() {
+        let input = [
+            release(id: 1, artist: "A", genres: ["Rock"]),
+            release(id: 2, artist: "B", genres: ["Rock", "Jazz"]),
+        ]
+        // Genre order: Jazz (2), Rock (1, 2).
+        #expect(openingIndex(GalleryOpening(sort: .genre, recordID: 2), in: input) == 0)
+        #expect(openingIndex(GalleryOpening(sort: .genre, recordID: 1), in: input) == 1)
+    }
+
+    @Test func theOpeningIsReadFromThePreferences() {
+        let prefs = UserPreferences(galleryLayout: .grid, gallerySort: .year)
+        prefs.lastBrowsedReleaseID = 42
+        #expect(GalleryOpening(prefs) == GalleryOpening(layout: .grid, sort: .year, recordID: 42))
+    }
+
+    @Test func withNoPreferencesTheOpeningIsTheGalleryAtTheNewestRecord() {
+        #expect(GalleryOpening(nil) == GalleryOpening(layout: .coverFlow, sort: .recentlyAdded, recordID: nil))
+    }
+
+    // MARK: - Staying on the record when the list changes
+
+    @Test func aRecordAddedAheadMovesThePlaceOn() {
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [5, 10, 20, 30]) == 2)
+        #expect(GalleryArranger.index(following: 2, from: [10, 20, 30], to: [5, 6, 10, 20, 30]) == 4)
+    }
+
+    @Test func aRecordRemovedAheadMovesThePlaceBack() {
+        #expect(GalleryArranger.index(following: 2, from: [10, 20, 30], to: [20, 30]) == 1)
+    }
+
+    @Test func aChangeBehindTheRecordLeavesThePlace() {
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [10, 20, 30, 40]) == 1)
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [10, 20]) == 1)
+    }
+
+    @Test func aRecordThatMovedIsFollowed() {
+        // A year was found: the record went from the end to the start.
+        #expect(GalleryArranger.index(following: 2, from: [10, 20, 30], to: [30, 10, 20]) == 0)
+    }
+
+    @Test func aRecordThatLeftTheListGivesNoPlace() {
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [10, 30]) == nil)
+        #expect(GalleryArranger.index(following: 0, from: [10], to: []) == nil)
+    }
+
+    @Test func noRecordAtThePlaceGivesNoPlace() {
+        #expect(GalleryArranger.index(following: 0, from: [], to: [10, 20]) == nil)
+        #expect(GalleryArranger.index(following: 5, from: [10, 20], to: [10, 20, 30]) == nil)
+    }
+
+    @Test func aRecordListedSeveralTimesIsFollowedToItsNearestPlace() {
+        // Genre sort: record 20 under two genres, the cover on its second place.
+        #expect(GalleryArranger.index(following: 3, from: [20, 10, 30, 20], to: [5, 20, 10, 30, 20]) == 4)
+        #expect(GalleryArranger.index(following: 0, from: [20, 10, 30, 20], to: [5, 20, 10, 30, 20]) == 1)
+    }
 }

@@ -10,13 +10,18 @@ struct GalleryView: View {
     private var releases: [CachedRelease]
     @Query private var preferences: [UserPreferences]
 
-    @State private var layout: GalleryLayout = .coverFlow
-    @State private var sort: GallerySort = .recentlyAdded
+    @State private var layout: GalleryLayout
+    @State private var sort: GallerySort
     @State private var filter: GalleryFilter?
     @State private var menu: ToolbarMenu?
     @State private var reveal: CoverReveal?
-    /// The record under the needle in the cover flow; a sort or filter change keeps it there.
+    /// The record the collection is on, in either view. A sort or filter
+    /// change keeps it there, a change of view opens on it, and so does
+    /// the next launch.
     @State private var browsedReleaseID: Int?
+    /// Writes the record the collection is on to disk, a moment after the last move.
+    @State private var saveTask: Task<Void, Never>?
+    @Environment(\.scenePhase) private var scenePhase
     /// The toolbar stop used last. Up from the cover, and Menu, return to it.
     @State private var lastToolbarStop: ToolbarFocus = .sort
     @Environment(\.modelContext) private var modelContext
@@ -31,6 +36,17 @@ struct GalleryView: View {
     /// The Grid has called the toolbar: it is shown before it is given focus.
     @State private var toolbarCalled = false
     @FocusState private var toolbarFocus: ToolbarFocus?
+
+    /// `opening` is what the last session left: the view, the order and the
+    /// record. They are in place before the first frame, so the collection
+    /// opens there and nothing moves.
+    init(authenticator: DiscogsAuthenticator, client: DiscogsClient, opening: GalleryOpening = GalleryOpening()) {
+        self.authenticator = authenticator
+        self.client = client
+        _layout = State(initialValue: opening.layout)
+        _sort = State(initialValue: opening.sort)
+        _browsedReleaseID = State(initialValue: opening.recordID)
+    }
 
     private enum RefreshState: Equatable {
         case idle
@@ -66,15 +82,19 @@ struct GalleryView: View {
         }
         // Menu on the remote dismisses the cover and returns to the gallery.
         .fullScreenCover(isPresented: $showingSettings) { settingsScreen }
-        .task {
-            if let stored = preferences.first {
-                layout = stored.galleryLayout
-                sort = stored.gallerySort
-            }
+        .onChange(of: layout) { _, new in
+            preferences.first?.galleryLayout = new
+            saveNow()
         }
-        .onChange(of: layout) { _, new in preferences.first?.galleryLayout = new }
+        .onChange(of: browsedReleaseID) { _, new in rememberBrowsed(new) }
+        .onChange(of: scenePhase) { _, phase in
+            // Leaving the screen, for the app switcher or the Home Screen:
+            // the place is on disk before the app can be closed.
+            if phase != .active { saveNow() }
+        }
         .onChange(of: sort) { _, new in
             preferences.first?.gallerySort = new
+            saveNow()
             revealBrowsed()
         }
         .onChange(of: filter) { _, _ in revealBrowsed() }
@@ -220,6 +240,30 @@ struct GalleryView: View {
     /// still in the list, and otherwise starts at the first one.
     private func revealBrowsed() {
         reveal = CoverReveal(index: GalleryArranger.index(of: browsedReleaseID, in: arranged), takesFocus: false)
+    }
+
+    /// Keeps the record the collection is on for the next launch. The row
+    /// changes at once, in memory; the write to disk waits for a second
+    /// without a move, so a run of swipes is one write.
+    private func rememberBrowsed(_ releaseID: Int?) {
+        guard let releaseID, let stored = preferences.first,
+              stored.lastBrowsedReleaseID != releaseID else { return }
+        stored.lastBrowsedReleaseID = releaseID
+        saveTask?.cancel()
+        saveTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            try? modelContext.save()
+        }
+    }
+
+    /// Writes the preferences to disk at once. SwiftData's own autosave can
+    /// come seconds after a change, and an app closed from the app switcher
+    /// before then would open in the old view or order.
+    private func saveNow() {
+        saveTask?.cancel()
+        saveTask = nil
+        if modelContext.hasChanges { try? modelContext.save() }
     }
 
     private func focusSettingsSoon() {
@@ -373,9 +417,11 @@ struct GalleryView: View {
                     releases: entries.map(\.release),
                     onOpen: { release in openRecord(release) },
                     onMoveUp: { callToolbar() },
+                    landingID: browsedReleaseID,
                     reveal: reveal,
                     onBrowse: { browsedReleaseID = $0 },
                     tape: ScaleTape(groups: entries.map(\.group)),
+                    arrangement: GalleryArrangement(sort: sort, filter: filter),
                     tideEngaged: $tideEngaged
                 )
             case .grid:

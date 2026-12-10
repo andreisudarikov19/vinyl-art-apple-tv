@@ -45,7 +45,7 @@ private struct AuthenticatedRootView: View {
 
     var body: some View {
         if libraryReady {
-            GalleryView(authenticator: authenticator, client: client)
+            GalleryView(authenticator: authenticator, client: client, opening: GalleryOpening(preferences.first))
                 .environment(\.releaseDetailLoader) { [client] id in
                     try await client.release(id: id)
                 }

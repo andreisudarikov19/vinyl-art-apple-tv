@@ -35,12 +35,15 @@ struct CoverFlowView: View {
     var onBrowse: (Int) -> Void = { _ in }
     /// The scale under the cover: one group per entry of `releases`.
     var tape = ScaleTape(groups: [])
+    /// The order and filter `releases` is in. While it stays the same and
+    /// the list changes, the cover stays on its record.
+    var arrangement: GalleryArrangement?
     /// True while the tide moves. The gallery toolbar fades with it, so the
     /// gallery owns the flag and the toolbar reads it.
     @Binding var tideEngaged: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selectedIndex = 0
+    @State private var selectedIndex: Int
     @State private var didGrabInitialFocus = false
     @FocusState private var focused: Bool
 
@@ -60,6 +63,32 @@ struct CoverFlowView: View {
     /// Seconds without a press before the tide, Ambient halo › Starts after.
     private var haloWait: TimeInterval {
         (preferences.first?.haloSettings ?? HaloSettings()).wait.seconds
+    }
+
+    /// `landingID` is the record the cover flow opens on, at launch and when
+    /// the Grid gives way to it. It is read once, when the view is made: the
+    /// cover is there from the first frame, with no glide from the first
+    /// record. Nil, or a record not in `releases`, opens at the start.
+    init(
+        releases: [CachedRelease],
+        onOpen: @escaping (CachedRelease) -> Void,
+        onMoveUp: @escaping () -> Void = {},
+        landingID: Int? = nil,
+        reveal: CoverReveal? = nil,
+        onBrowse: @escaping (Int) -> Void = { _ in },
+        tape: ScaleTape = ScaleTape(groups: []),
+        arrangement: GalleryArrangement? = nil,
+        tideEngaged: Binding<Bool>
+    ) {
+        self.releases = releases
+        self.onOpen = onOpen
+        self.onMoveUp = onMoveUp
+        self.reveal = reveal
+        self.onBrowse = onBrowse
+        self.tape = tape
+        self.arrangement = arrangement
+        _tideEngaged = tideEngaged
+        _selectedIndex = State(initialValue: GalleryArranger.index(of: landingID, in: releases))
     }
 
     // Tuning knobs
@@ -128,6 +157,18 @@ struct CoverFlowView: View {
                 }
             }
         }
+        .onChange(of: BrowsedList(ids: releases.map(\.releaseId), arrangement: arrangement)) { old, new in
+            // A refresh added or removed records, or moved one: the cover
+            // stays on its record, at once and with focus where it is. A new
+            // order or filter is not handled here: the gallery asks for the
+            // place with `reveal`, and the cover glides to it.
+            guard old.arrangement == new.arrangement,
+                  let place = GalleryArranger.index(following: selectedIndex, from: old.ids, to: new.ids),
+                  place != selectedIndex else { return }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { selectedIndex = place }
+        }
         .onChange(of: selectedIndex, initial: true) { _, index in
             guard releases.indices.contains(index) else { return }
             onBrowse(releases[index].releaseId)
@@ -180,7 +221,7 @@ struct CoverFlowView: View {
         }
         // Grab focus only on the first appearance — not when the view
         // re-appears after a toolbar menu closes (that would steal focus back
-        // from the toolbar). View identity changes on sort/filter, re-arming it.
+        // from the toolbar).
         .onAppear {
             guard !didGrabInitialFocus else { return }
             didGrabInitialFocus = true
@@ -471,6 +512,12 @@ struct CoverFlowView: View {
         haloIdleTask = nil
         tideEngaged = false
     }
+}
+
+/// The list under the cover and the order it is in, watched as one value.
+private struct BrowsedList: Equatable {
+    let ids: [Int]
+    let arrangement: GalleryArrangement?
 }
 
 /// A single Cover Flow card: the cover with a faded mirror reflection beneath.

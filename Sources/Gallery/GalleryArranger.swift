@@ -42,6 +42,35 @@ struct StyleOption: Identifiable, Equatable {
     var id: String { name }
 }
 
+/// How the collection opens at launch: the view, the order and the record
+/// the last session left in the preferences. The genre filter is not kept:
+/// one left on from an earlier day could make the collection look incomplete.
+struct GalleryOpening: Equatable {
+    var layout: GalleryLayout = .coverFlow
+    var sort: GallerySort = .recentlyAdded
+    /// The record to open on. Nil, or a record no longer in the collection,
+    /// opens at the start: see `GalleryArranger.index(of:in:)`.
+    var recordID: Int?
+}
+
+extension GalleryOpening {
+    /// What `preferences` holds, or the defaults when there is no row yet.
+    init(_ preferences: UserPreferences?) {
+        guard let preferences else { return }
+        layout = preferences.galleryLayout
+        sort = preferences.gallerySort
+        recordID = preferences.lastBrowsedReleaseID
+    }
+}
+
+/// The order and the filter the browsed list is in. While it stays the same,
+/// a change in the list comes from the library: a refresh added or removed
+/// records, or found a year.
+struct GalleryArrangement: Equatable {
+    var sort: GallerySort
+    var filter: GalleryFilter?
+}
+
 /// One place of the browsed list: the record, and the group it sits under
 /// on the scale (a year, a letter or a genre).
 struct GalleryEntry {
@@ -169,10 +198,24 @@ enum GalleryArranger {
     }
 
     /// Where a record sits in a list, or the first place when it is absent.
-    /// Keeps the record under the needle across a sort or filter change.
+    /// Keeps the record under the needle across a sort or filter change, and
+    /// from one launch to the next.
     static func index(of releaseID: Int?, in releases: [CachedRelease]) -> Int {
         guard let releaseID else { return 0 }
         return releases.firstIndex { $0.releaseId == releaseID } ?? 0
+    }
+
+    /// Where the record at `index` of `old` sits in `new`, so a list that
+    /// changes under the cover (a refresh added or removed records) leaves
+    /// the same record there. A record listed several times, as in the genre
+    /// sort, is followed to its nearest place. Nil when the record has left
+    /// the list, or when there was none at `index`.
+    static func index(following index: Int, from old: [Int], to new: [Int]) -> Int? {
+        guard old.indices.contains(index) else { return nil }
+        let releaseID = old[index]
+        return new.indices
+            .filter { new[$0] == releaseID }
+            .min { abs($0 - index) < abs($1 - index) }
     }
 
     /// Locale-aware comparison of `lhs`/`rhs`, falling back to the secondary
