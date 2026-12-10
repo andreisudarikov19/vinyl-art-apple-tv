@@ -15,12 +15,10 @@ struct GalleryView: View {
     @State private var filter: GalleryFilter?
     @State private var menu: ToolbarMenu?
     @State private var reveal: CoverReveal?
-    /// The record under the needle in the cover flow; a sort or filter change keeps it there.
+    /// The record the collection is on, in either view. A sort or filter
+    /// change keeps it there, a change of view opens on it, and so does
+    /// the next launch.
     @State private var browsedReleaseID: Int?
-    /// The cover flow opens on the record the collection is on: at launch,
-    /// the one the last session left. Not after a change of view: coming
-    /// from the Grid it starts at the first record, as it always has.
-    @State private var coverFlowOpensOnBrowsed = true
     /// Writes the record the collection is on to disk, a moment after the last move.
     @State private var saveTask: Task<Void, Never>?
     @Environment(\.scenePhase) private var scenePhase
@@ -188,15 +186,7 @@ struct GalleryView: View {
             releases: releases,
             sort: $sort,
             filter: $filter,
-            layout: Binding(
-                get: { layout },
-                set: { new in
-                    // With the change, not after it: the cover flow is made
-                    // in the same pass and reads this as it is made.
-                    if new != layout { coverFlowOpensOnBrowsed = false }
-                    layout = new
-                }
-            ),
+            layout: $layout,
             menu: $menu,
             focus: $toolbarFocus,
             suggest: suggest
@@ -427,7 +417,7 @@ struct GalleryView: View {
                     releases: entries.map(\.release),
                     onOpen: { release in openRecord(release) },
                     onMoveUp: { callToolbar() },
-                    landingID: coverFlowOpensOnBrowsed ? browsedReleaseID : nil,
+                    landingID: browsedReleaseID,
                     reveal: reveal,
                     onBrowse: { browsedReleaseID = $0 },
                     tape: ScaleTape(groups: entries.map(\.group)),

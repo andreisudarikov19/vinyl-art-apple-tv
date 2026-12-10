@@ -65,9 +65,10 @@ struct CoverFlowView: View {
         (preferences.first?.haloSettings ?? HaloSettings()).wait.seconds
     }
 
-    /// `landingID` is the record the cover flow opens on, read once, when
-    /// the view is made: it is there from the first frame, with no glide from
-    /// the first record. Nil, or a record not in `releases`, opens at the start.
+    /// `landingID` is the record the cover flow opens on, at launch and when
+    /// the Grid gives way to it. It is read once, when the view is made: the
+    /// cover is there from the first frame, with no glide from the first
+    /// record. Nil, or a record not in `releases`, opens at the start.
     init(
         releases: [CachedRelease],
         onOpen: @escaping (CachedRelease) -> Void,
