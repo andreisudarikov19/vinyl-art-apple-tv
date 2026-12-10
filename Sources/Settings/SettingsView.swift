@@ -162,7 +162,7 @@ struct SettingsView: View {
 
     private var haloRows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHeader(title: "Ambient halo", line: "Choose where the light appears.")
+            SettingsPageHeader(title: "Ambient halo", line: "Choose where the light appears, and when.")
             SettingsRow("Gallery", value: haloSettings.gallery.displayName) {
                 changeHalo { $0.gallery = $0.gallery == .on ? .off : .on }
             }
