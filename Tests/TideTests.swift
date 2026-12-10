@@ -68,14 +68,19 @@ struct TideClockTests {
 }
 
 struct TideTimingTests {
-    @Test func startsAtTheSpecTimes() {
-        #expect(TideTiming.galleryIdle == 30)
-        #expect(TideTiming.trackListIdle == 15)
+    /// Half as long again as the first spec's 3 and 4 seconds (#235).
+    @Test func fadesInLikeABulbWarmingUp() {
+        #expect(TideTiming.galleryFadeIn == 4.5)
+        #expect(TideTiming.trackListFadeIn == 6)
+        #expect(HaloLight.fadeIn == 4.5)
+        #expect(GridLook.idleIn == 4.5)
+        #expect(ScaleNeedleGlow.glowIn == 3.75)
     }
 
-    @Test func fadesInAtTheSpecTimes() {
-        #expect(TideTiming.galleryFadeIn == 3)
-        #expect(TideTiming.trackListFadeIn == 4)
+    @Test func fadesOutAsBefore() {
+        #expect(TideTiming.galleryFadeOut == 0.4)
+        #expect(HaloLight.fadeOut == 0.4)
+        #expect(GridLook.idleOut == 0.5)
     }
 
     @Test func switchesDefaultAsSpecified() {

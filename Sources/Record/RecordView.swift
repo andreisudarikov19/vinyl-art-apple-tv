@@ -80,15 +80,14 @@ struct RecordView: View {
     /// started (nil while paused). `backdropFrozenTime` is the total accrued
     /// "virtual time" the motion has run across previous engagements — when
     /// the ambient re-engages it resumes from this point, so the cycles pick
-    /// up at exactly the phase they were paused at. The 4 s fade-in is also
-    /// driven off virtual time (min(1, virtualT / 4)) so it pauses with the
+    /// up at exactly the phase they were paused at. The 6 s fade-in is also
+    /// driven off virtual time (min(1, virtualT / 6)) so it pauses with the
     /// rest of the motion instead of continuing to ramp during freeze.
     @State private var backdropEngagedAt: Date?
     @State private var backdropFrozenTime: TimeInterval = 0
     @State private var backdropIdleTask: Task<Void, Never>?
 
-    /// The three ambient-light switches (spec 03). Until Settings can change
-    /// them they are what the old single switch gives: see `HaloSettings`.
+    /// The ambient-light settings (spec 03): the three switches and the wait.
     private var haloSettings: HaloSettings {
         preferences.first?.haloSettings ?? HaloSettings()
     }
@@ -100,14 +99,14 @@ struct RecordView: View {
 
     /// Whether the halo is drawn: only in the cover view, only when its
     /// switch (or the last Left or Right in Manual) says on, and only once
-    /// the three seconds of dark are over.
+    /// the wait in the dark is over.
     private var isHaloEngaged: Bool {
         guard viewModel?.displayMode == .coverFocused else { return false }
         return haloSettings.coverHaloIsOn && haloWaitIsOver
     }
 
     /// True whenever the informative-view backdrop ambient drift is running
-    /// (post-15s idle, paused on input). Used alongside the halo to gate
+    /// (after the wait, paused on input). Used alongside the halo to gate
     /// screensaver suppression — both ambient states keep the screen safe.
     private var isBackdropAmbientEngaged: Bool {
         backdropEngagedAt != nil
@@ -163,15 +162,16 @@ struct RecordView: View {
 
     // MARK: - The cover view's halo (spec 05)
 
-    /// Starts the halo's three seconds of dark, after which it fades in over
-    /// three more. Called on opening the cover view and after Right in Manual.
+    /// Starts the halo's wait in the dark, as long as Settings says, after
+    /// which it fades in. Called on opening the cover view and after Right in Manual.
     /// Does nothing more than stay dark when the halo is off.
     private func startHaloWait() {
         idleTask?.cancel()
         haloWaitIsOver = false
         guard haloSettings.coverHaloIsOn else { return }
+        let wait = haloSettings.wait.seconds
         idleTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled else { return }
             haloWaitIsOver = true
         }
@@ -214,7 +214,7 @@ struct RecordView: View {
     // MARK: - Backdrop ambient idle timer (informative view)
 
     /// Freezes the ambient motion at its current configuration and arms a
-    /// 15-second timer that will resume the motion from that frozen state.
+    /// timer, as long as the wait in Settings, that will resume the motion from that frozen state.
     /// Called on entering informative view and on every directional input
     /// while there. The freeze is achieved by capturing the elapsed virtual
     /// time into `backdropFrozenTime` and nilling `backdropEngagedAt` — no
@@ -223,8 +223,9 @@ struct RecordView: View {
         backdropIdleTask?.cancel()
         freezeBackdropMotion()
         guard isTrackListTideOn else { return }
+        let wait = haloSettings.wait.seconds
         backdropIdleTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(TideTiming.trackListIdle))
+            try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled else { return }
             // Resume: set the new engagement origin to now. Virtual time
             // continues from backdropFrozenTime onward.

@@ -225,18 +225,17 @@ enum TideLight {
 
 /// The tide's timings, from the spec.
 enum TideTiming {
-    /// Gallery: seconds without a press before the tide starts.
-    static let galleryIdle: TimeInterval = 30
-    /// Track list: seconds without a press before the tide starts.
-    static let trackListIdle: TimeInterval = 15
-    static let galleryFadeIn: TimeInterval = 3
-    static let trackListFadeIn: TimeInterval = 4
+    // The wait before the tide starts is the user's: `HaloSettings.wait`.
+
+    /// The light comes up slowly, like a filament bulb warming.
+    static let galleryFadeIn: TimeInterval = 4.5
+    static let trackListFadeIn: TimeInterval = 6
     /// Gallery: how fast the tide gives way to the still glow on a press. The
     /// spec does not give a number; this is the halo's fade-out today.
     static let galleryFadeOut: TimeInterval = 0.4
     /// Gallery: the tide starts this far into its swell (about a quarter of
     /// the way in and rising), so there is something to see as soon as it
-    /// fades in, not half a minute later.
+    /// fades in, not a good while later.
     static let galleryHeadStart: TimeInterval = 15
 }
 

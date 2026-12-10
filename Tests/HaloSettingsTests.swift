@@ -3,6 +3,9 @@ import SwiftData
 import Testing
 @testable import VinylForAppleTV
 
+/// Finds the test bundle, where the fixture store is.
+private final class BundleMarker {}
+
 struct HaloSettingsTests {
     private func makeTemporaryDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -62,6 +65,116 @@ struct HaloSettingsTests {
         #expect(settings.coverView == .manual)
         settings.cycleCoverView()
         #expect(settings.coverView == .on)
+    }
+
+    // MARK: - The wait (#235)
+
+    @Test func theWaitIsFifteenSecondsUntilChanged() {
+        #expect(HaloSettings().wait == .fifteenSeconds)
+        #expect(HaloSettings().wait.seconds == 15)
+        #expect(HaloSettings.migrated(fromAutoEngage: false).wait == .fifteenSeconds)
+    }
+
+    @Test func theWaitsAreFiveFifteenThirtyAndSixtySeconds() {
+        #expect(HaloSettings.Wait.allCases.map(\.seconds) == [5, 15, 30, 60])
+        #expect(HaloSettings.Wait.allCases.map(\.displayName) == ["5 seconds", "15 seconds", "30 seconds", "1 minute"])
+    }
+
+    @Test func selectingTheWaitCyclesThroughAllFourAndRoundAgain() {
+        var settings = HaloSettings()
+        settings.cycleWait()
+        #expect(settings.wait == .thirtySeconds)
+        settings.cycleWait()
+        #expect(settings.wait == .oneMinute)
+        settings.cycleWait()
+        #expect(settings.wait == .fiveSeconds)
+        settings.cycleWait()
+        #expect(settings.wait == .fifteenSeconds)
+    }
+
+    @Test func changingTheWaitLeavesTheSwitchesAlone() {
+        var settings = HaloSettings.migrated(fromAutoEngage: false)
+        settings.trackList = .on
+        let before = settings
+        settings.cycleWait()
+        settings.wait = before.wait
+        #expect(settings == before)
+    }
+
+    @Test func settingsEncodedBeforeTheWaitDecodeWithFifteenSecondsAndTheirSwitches() throws {
+        let old = Data(#"{"gallery":"off","trackList":"on","coverView":"off","manualCoverHaloOn":false}"#.utf8)
+        let settings = try JSONDecoder().decode(HaloSettings.self, from: old)
+        #expect(settings.gallery == .off)
+        #expect(settings.trackList == .on)
+        #expect(settings.coverView == .off)
+        #expect(!settings.manualCoverHaloOn)
+        #expect(settings.wait == .fifteenSeconds)
+    }
+
+    @Test func aWaitThisBuildDoesNotKnowDecodesAsFifteenSeconds() throws {
+        let odd = Data(#"{"gallery":"on","trackList":"on","coverView":"on","manualCoverHaloOn":true,"wait":45}"#.utf8)
+        let settings = try JSONDecoder().decode(HaloSettings.self, from: odd)
+        #expect(settings.trackList == .on)
+        #expect(settings.wait == .fifteenSeconds)
+    }
+
+    @Test func theWaitSurvivesEncodingAndDecoding() throws {
+        var settings = HaloSettings()
+        settings.wait = .oneMinute
+        let decoded = try JSONDecoder().decode(HaloSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded == settings)
+    }
+
+    @Test func theWaitSurvivesReopeningTheStore() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "x.store")
+
+        do {
+            let context = ModelContext(PersistenceController.makeContainer(at: url))
+            let prefs = UserPreferences()
+            prefs.haloSettings.wait = .fiveSeconds
+            context.insert(prefs)
+            try context.save()
+        }
+
+        let context = ModelContext(PersistenceController.makeContainer(at: url))
+        let prefs = try #require(try context.fetch(FetchDescriptor<UserPreferences>()).first)
+        #expect(prefs.haloSettings.wait == .fiveSeconds)
+    }
+
+    /// The fixture is a store written by version 0.30.7, before the wait
+    /// existed, with the halo settings stored: Gallery off, track list on,
+    /// cover view off, and the glass lens scale. Opening it must add the
+    /// wait without losing the row, which a failed migration would do, since
+    /// `makeContainer` then starts a fresh store.
+    @Test func aStoreFromBeforeTheWaitOpensWithFifteenSecondsAndKeepsEverythingElse() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "x.store")
+        let fixture = try #require(
+            Bundle(for: BundleMarker.self).url(forResource: "HaloSettingsBeforeWait", withExtension: "store")
+        )
+        try FileManager.default.copyItem(at: fixture, to: url)
+
+        let context = ModelContext(PersistenceController.makeContainer(at: url))
+        let prefs = try #require(try context.fetch(FetchDescriptor<UserPreferences>()).first)
+        #expect(prefs.discogsUsername == "tester")
+        #expect(prefs.scaleStyle == .glassLens)
+        #expect(prefs.storedHaloSettings != nil)
+        #expect(prefs.haloSettings.gallery == .off)
+        #expect(prefs.haloSettings.trackList == .on)
+        #expect(prefs.haloSettings.coverView == .off)
+        #expect(!prefs.haloSettings.manualCoverHaloOn)
+        #expect(prefs.haloSettings.wait == .fifteenSeconds)
+
+        // And the wait can then be changed and kept.
+        prefs.haloSettings.wait = .oneMinute
+        try context.save()
+        let again = ModelContext(PersistenceController.makeContainer(at: url))
+        let reread = try #require(try again.fetch(FetchDescriptor<UserPreferences>()).first)
+        #expect(reread.haloSettings.wait == .oneMinute)
+        #expect(reread.haloSettings.trackList == .on)
     }
 
     @Test func existingStoreOpensWithTheMigratedValuesFromAutoEngageOff() throws {

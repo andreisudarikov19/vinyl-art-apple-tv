@@ -50,7 +50,7 @@ struct SettingsView: View {
 
     enum Stop: Hashable {
         case scaleStyle, halo, refresh, signOut, about
-        case haloGallery, haloTrackList, haloCover
+        case haloGallery, haloTrackList, haloCover, haloWait
         case style(ScaleStyle)
     }
 
@@ -177,6 +177,11 @@ struct SettingsView: View {
             }
             .focused($focus, equals: .haloCover)
             .padding(.top, SettingsLayout.rowGap)
+            SettingsRow("Starts after", value: haloSettings.wait.displayName) {
+                changeHalo { $0.cycleWait() }
+            }
+            .focused($focus, equals: .haloWait)
+            .padding(.top, SettingsLayout.rowGap)
         }
     }
 
@@ -210,7 +215,7 @@ struct SettingsView: View {
             SettingsScalePreviewView(preview: preview, style: scaleStyle)
         case .style(let style):
             SettingsScalePreviewView(preview: preview, style: style)
-        case .halo, .haloGallery, .haloTrackList, .haloCover:
+        case .halo, .haloGallery, .haloTrackList, .haloCover, .haloWait:
             SettingsHaloPicture()
         case .refresh:
             refreshPreview
@@ -315,7 +320,7 @@ struct SettingsView: View {
                 eyebrow: "IN THE GALLERY",
                 title: "Gallery",
                 choices: [
-                    .init(name: "On", text: "After half a minute without a press, the toolbar fades and the sleeve's colour swells and draws back behind the cover, like a tide.", isCurrent: haloSettings.gallery == .on),
+                    .init(name: "On", text: "After \(haloSettings.wait.inASentence) without a press, the toolbar fades and the sleeve's colour swells and draws back behind the cover, like a tide.", isCurrent: haloSettings.gallery == .on),
                     .init(name: "Off", text: "The Gallery stays as it is.", isCurrent: haloSettings.gallery == .off),
                 ]
             )
@@ -324,7 +329,7 @@ struct SettingsView: View {
                 eyebrow: "ON THE TRACK LIST",
                 title: "Track list",
                 choices: [
-                    .init(name: "On", text: "After 15 seconds without a press, the sleeve's colour moves in from the top left corner and draws back, like a tide.", isCurrent: haloSettings.trackList == .on),
+                    .init(name: "On", text: "After \(haloSettings.wait.inASentence) without a press, the sleeve's colour moves in from the top left corner and draws back, like a tide.", isCurrent: haloSettings.trackList == .on),
                     .init(name: "Off", text: "The background stays still.", isCurrent: haloSettings.trackList == .off),
                 ]
             )
@@ -333,10 +338,17 @@ struct SettingsView: View {
                 eyebrow: "IN THE COVER VIEW",
                 title: "Cover view",
                 choices: [
-                    .init(name: "On", text: "The light is always there.", isCurrent: haloSettings.coverView == .on),
+                    .init(name: "On", text: "The light comes up after \(haloSettings.wait.inASentence) and stays.", isCurrent: haloSettings.coverView == .on),
                     .init(name: "Off", text: "The sleeve alone, on black.", isCurrent: haloSettings.coverView == .off),
                     .init(name: "Manual", text: "Left and Right on the remote turn the light off and on.", isCurrent: haloSettings.coverView == .manual),
                 ]
+            )
+        case .haloWait:
+            SettingsCardText(
+                eyebrow: "ON EVERY SCREEN",
+                title: "Starts after",
+                text: "How long a screen waits without a press before its light appears: 5 seconds, 15 seconds, 30 seconds or 1 minute. The Gallery, the track list and the cover view all wait the same.",
+                hint: "Press Select to change."
             )
         }
     }
@@ -386,7 +398,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Stores a change to the three halo switches.
+    /// Stores a change to the halo settings.
     private func changeHalo(_ change: (inout HaloSettings) -> Void) {
         var settings = haloSettings
         change(&settings)
@@ -446,6 +458,25 @@ extension HaloSettings.CoverMode {
         case .on: "On"
         case .off: "Off"
         case .manual: "Manual"
+        }
+    }
+}
+
+extension HaloSettings.Wait {
+    var displayName: String {
+        switch self {
+        case .fiveSeconds: "5 seconds"
+        case .fifteenSeconds: "15 seconds"
+        case .thirtySeconds: "30 seconds"
+        case .oneMinute: "1 minute"
+        }
+    }
+
+    /// The wait as it reads inside a sentence: "After a minute without a press".
+    var inASentence: String {
+        switch self {
+        case .oneMinute: "a minute"
+        default: displayName
         }
     }
 }
