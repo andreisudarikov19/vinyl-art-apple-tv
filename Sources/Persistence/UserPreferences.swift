@@ -38,6 +38,11 @@ final class UserPreferences {
     var galleryLayout: GalleryLayout
     var gallerySort: GallerySort
 
+    /// The record the collection was last on, as its Discogs release id, so
+    /// the next launch opens there. Nil until a record has been highlighted,
+    /// for a row written before this existed, and after the library is erased.
+    var lastBrowsedReleaseID: Int?
+
     /// When true, the halo engages on its own after a per-mode idle period.
     /// When false, the user controls it manually via the pill on the
     /// cover-focused screen (and CoverFlow shows no halo at all).
@@ -106,12 +111,14 @@ extension UserPreferences {
 
 extension ModelContext {
     /// Deletes every cached release and forgets which account they belonged
-    /// to, keeping display settings such as layout and sort. Saves at once.
+    /// to and which record the collection was on, keeping display settings
+    /// such as layout and sort. Saves at once.
     func eraseLibrary() throws {
         try delete(model: CachedRelease.self)
         let prefs = UserPreferences.current(in: self)
         prefs.lastSyncDate = nil
         prefs.discogsUsername = ""
+        prefs.lastBrowsedReleaseID = nil
         try save()
     }
 }

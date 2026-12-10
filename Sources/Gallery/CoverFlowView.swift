@@ -40,7 +40,7 @@ struct CoverFlowView: View {
     @Binding var tideEngaged: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selectedIndex = 0
+    @State private var selectedIndex: Int
     @State private var didGrabInitialFocus = false
     @FocusState private var focused: Bool
 
@@ -60,6 +60,29 @@ struct CoverFlowView: View {
     /// Seconds without a press before the tide, Ambient halo › Starts after.
     private var haloWait: TimeInterval {
         (preferences.first?.haloSettings ?? HaloSettings()).wait.seconds
+    }
+
+    /// `landingID` is the record the cover flow opens on, read once, when
+    /// the view is made: it is there from the first frame, with no glide from
+    /// the first record. Nil, or a record not in `releases`, opens at the start.
+    init(
+        releases: [CachedRelease],
+        onOpen: @escaping (CachedRelease) -> Void,
+        onMoveUp: @escaping () -> Void = {},
+        landingID: Int? = nil,
+        reveal: CoverReveal? = nil,
+        onBrowse: @escaping (Int) -> Void = { _ in },
+        tape: ScaleTape = ScaleTape(groups: []),
+        tideEngaged: Binding<Bool>
+    ) {
+        self.releases = releases
+        self.onOpen = onOpen
+        self.onMoveUp = onMoveUp
+        self.reveal = reveal
+        self.onBrowse = onBrowse
+        self.tape = tape
+        _tideEngaged = tideEngaged
+        _selectedIndex = State(initialValue: GalleryArranger.index(of: landingID, in: releases))
     }
 
     // Tuning knobs
@@ -180,7 +203,7 @@ struct CoverFlowView: View {
         }
         // Grab focus only on the first appearance — not when the view
         // re-appears after a toolbar menu closes (that would steal focus back
-        // from the toolbar). View identity changes on sort/filter, re-arming it.
+        // from the toolbar).
         .onAppear {
             guard !didGrabInitialFocus else { return }
             didGrabInitialFocus = true

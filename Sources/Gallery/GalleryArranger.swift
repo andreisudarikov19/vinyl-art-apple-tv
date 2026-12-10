@@ -42,6 +42,27 @@ struct StyleOption: Identifiable, Equatable {
     var id: String { name }
 }
 
+/// How the collection opens at launch: the view, the order and the record
+/// the last session left in the preferences. The genre filter is not kept:
+/// one left on from an earlier day could make the collection look incomplete.
+struct GalleryOpening: Equatable {
+    var layout: GalleryLayout = .coverFlow
+    var sort: GallerySort = .recentlyAdded
+    /// The record to open on. Nil, or a record no longer in the collection,
+    /// opens at the start: see `GalleryArranger.index(of:in:)`.
+    var recordID: Int?
+}
+
+extension GalleryOpening {
+    /// What `preferences` holds, or the defaults when there is no row yet.
+    init(_ preferences: UserPreferences?) {
+        guard let preferences else { return }
+        layout = preferences.galleryLayout
+        sort = preferences.gallerySort
+        recordID = preferences.lastBrowsedReleaseID
+    }
+}
+
 /// One place of the browsed list: the record, and the group it sits under
 /// on the scale (a year, a letter or a genre).
 struct GalleryEntry {
@@ -169,7 +190,8 @@ enum GalleryArranger {
     }
 
     /// Where a record sits in a list, or the first place when it is absent.
-    /// Keeps the record under the needle across a sort or filter change.
+    /// Keeps the record under the needle across a sort or filter change, and
+    /// from one launch to the next.
     static func index(of releaseID: Int?, in releases: [CachedRelease]) -> Int {
         guard let releaseID else { return 0 }
         return releases.firstIndex { $0.releaseId == releaseID } ?? 0

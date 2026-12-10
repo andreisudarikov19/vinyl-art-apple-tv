@@ -186,4 +186,69 @@ struct GalleryArrangerTests {
         #expect(entries.map(\.group) == ["Pop", "Rock", "Unknown"])
         #expect(entries.map(\.release.releaseId) == [1, 1, 2])
     }
+
+    // MARK: - Opening where the last session left
+
+    /// Where the collection opens, as the app works it out: the stored
+    /// record's place in the list in the stored order.
+    private func openingIndex(_ opening: GalleryOpening, in releases: [CachedRelease]) -> Int {
+        GalleryArranger.index(
+            of: opening.recordID,
+            in: GalleryArranger.arrange(releases, sort: opening.sort, filter: nil)
+        )
+    }
+
+    private var shelf: [CachedRelease] {
+        [
+            release(id: 1, title: "Kind Of Blue", artist: "Miles Davis", year: 1959, daysAgo: 1),
+            release(id: 2, title: "Abbey Road", artist: "The Beatles", year: 1969, daysAgo: 3),
+            release(id: 3, title: "Blue Train", artist: "John Coltrane", year: 1957, daysAgo: 2),
+            release(id: 4, title: "Zuma", artist: "Neil Young", year: 1975, daysAgo: 4),
+        ]
+    }
+
+    @Test func opensOnTheStoredRecordInTheStoredOrder() {
+        // Recently added: 1, 3, 2, 4. Artist: 3, 1, 4, 2. Album: 2, 3, 1, 4. Year: 3, 1, 2, 4.
+        #expect(openingIndex(GalleryOpening(sort: .recentlyAdded, recordID: 2), in: shelf) == 2)
+        #expect(openingIndex(GalleryOpening(sort: .artist, recordID: 2), in: shelf) == 3)
+        #expect(openingIndex(GalleryOpening(sort: .album, recordID: 2), in: shelf) == 0)
+        #expect(openingIndex(GalleryOpening(sort: .year, recordID: 2), in: shelf) == 2)
+        #expect(openingIndex(GalleryOpening(sort: .year, recordID: 4), in: shelf) == 3)
+    }
+
+    @Test func opensAtTheStartWhenTheStoredRecordHasLeftTheCollection() {
+        for sort in GallerySort.allCases {
+            #expect(openingIndex(GalleryOpening(sort: sort, recordID: 99), in: shelf) == 0)
+        }
+    }
+
+    @Test func opensAtTheStartWhenNoRecordIsStored() {
+        for sort in GallerySort.allCases {
+            #expect(openingIndex(GalleryOpening(sort: sort, recordID: nil), in: shelf) == 0)
+        }
+    }
+
+    @Test func opensAtTheStartOfAnEmptyLibrary() {
+        #expect(openingIndex(GalleryOpening(sort: .artist, recordID: 2), in: []) == 0)
+    }
+
+    @Test func aRecordUnderSeveralGenresOpensAtItsFirstPlaceInTheGenreOrder() {
+        let input = [
+            release(id: 1, artist: "A", genres: ["Rock"]),
+            release(id: 2, artist: "B", genres: ["Rock", "Jazz"]),
+        ]
+        // Genre order: Jazz (2), Rock (1, 2).
+        #expect(openingIndex(GalleryOpening(sort: .genre, recordID: 2), in: input) == 0)
+        #expect(openingIndex(GalleryOpening(sort: .genre, recordID: 1), in: input) == 1)
+    }
+
+    @Test func theOpeningIsReadFromThePreferences() {
+        let prefs = UserPreferences(galleryLayout: .grid, gallerySort: .year)
+        prefs.lastBrowsedReleaseID = 42
+        #expect(GalleryOpening(prefs) == GalleryOpening(layout: .grid, sort: .year, recordID: 42))
+    }
+
+    @Test func withNoPreferencesTheOpeningIsTheGalleryAtTheNewestRecord() {
+        #expect(GalleryOpening(nil) == GalleryOpening(layout: .coverFlow, sort: .recentlyAdded, recordID: nil))
+    }
 }
