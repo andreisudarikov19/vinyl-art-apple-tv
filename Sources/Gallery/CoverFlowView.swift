@@ -35,6 +35,9 @@ struct CoverFlowView: View {
     var onBrowse: (Int) -> Void = { _ in }
     /// The scale under the cover: one group per entry of `releases`.
     var tape = ScaleTape(groups: [])
+    /// The order and filter `releases` is in. While it stays the same and
+    /// the list changes, the cover stays on its record.
+    var arrangement: GalleryArrangement?
     /// True while the tide moves. The gallery toolbar fades with it, so the
     /// gallery owns the flag and the toolbar reads it.
     @Binding var tideEngaged: Bool
@@ -73,6 +76,7 @@ struct CoverFlowView: View {
         reveal: CoverReveal? = nil,
         onBrowse: @escaping (Int) -> Void = { _ in },
         tape: ScaleTape = ScaleTape(groups: []),
+        arrangement: GalleryArrangement? = nil,
         tideEngaged: Binding<Bool>
     ) {
         self.releases = releases
@@ -81,6 +85,7 @@ struct CoverFlowView: View {
         self.reveal = reveal
         self.onBrowse = onBrowse
         self.tape = tape
+        self.arrangement = arrangement
         _tideEngaged = tideEngaged
         _selectedIndex = State(initialValue: GalleryArranger.index(of: landingID, in: releases))
     }
@@ -150,6 +155,18 @@ struct CoverFlowView: View {
                     focused = true
                 }
             }
+        }
+        .onChange(of: BrowsedList(ids: releases.map(\.releaseId), arrangement: arrangement)) { old, new in
+            // A refresh added or removed records, or moved one: the cover
+            // stays on its record, at once and with focus where it is. A new
+            // order or filter is not handled here: the gallery asks for the
+            // place with `reveal`, and the cover glides to it.
+            guard old.arrangement == new.arrangement,
+                  let place = GalleryArranger.index(following: selectedIndex, from: old.ids, to: new.ids),
+                  place != selectedIndex else { return }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { selectedIndex = place }
         }
         .onChange(of: selectedIndex, initial: true) { _, index in
             guard releases.indices.contains(index) else { return }
@@ -494,6 +511,12 @@ struct CoverFlowView: View {
         haloIdleTask = nil
         tideEngaged = false
     }
+}
+
+/// The list under the cover and the order it is in, watched as one value.
+private struct BrowsedList: Equatable {
+    let ids: [Int]
+    let arrangement: GalleryArrangement?
 }
 
 /// A single Cover Flow card: the cover with a faded mirror reflection beneath.

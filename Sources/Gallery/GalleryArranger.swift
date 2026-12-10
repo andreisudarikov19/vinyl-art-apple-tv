@@ -63,6 +63,14 @@ extension GalleryOpening {
     }
 }
 
+/// The order and the filter the browsed list is in. While it stays the same,
+/// a change in the list comes from the library: a refresh added or removed
+/// records, or found a year.
+struct GalleryArrangement: Equatable {
+    var sort: GallerySort
+    var filter: GalleryFilter?
+}
+
 /// One place of the browsed list: the record, and the group it sits under
 /// on the scale (a year, a letter or a genre).
 struct GalleryEntry {
@@ -195,6 +203,19 @@ enum GalleryArranger {
     static func index(of releaseID: Int?, in releases: [CachedRelease]) -> Int {
         guard let releaseID else { return 0 }
         return releases.firstIndex { $0.releaseId == releaseID } ?? 0
+    }
+
+    /// Where the record at `index` of `old` sits in `new`, so a list that
+    /// changes under the cover (a refresh added or removed records) leaves
+    /// the same record there. A record listed several times, as in the genre
+    /// sort, is followed to its nearest place. Nil when the record has left
+    /// the list, or when there was none at `index`.
+    static func index(following index: Int, from old: [Int], to new: [Int]) -> Int? {
+        guard old.indices.contains(index) else { return nil }
+        let releaseID = old[index]
+        return new.indices
+            .filter { new[$0] == releaseID }
+            .min { abs($0 - index) < abs($1 - index) }
     }
 
     /// Locale-aware comparison of `lhs`/`rhs`, falling back to the secondary

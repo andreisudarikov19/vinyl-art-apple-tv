@@ -251,4 +251,41 @@ struct GalleryArrangerTests {
     @Test func withNoPreferencesTheOpeningIsTheGalleryAtTheNewestRecord() {
         #expect(GalleryOpening(nil) == GalleryOpening(layout: .coverFlow, sort: .recentlyAdded, recordID: nil))
     }
+
+    // MARK: - Staying on the record when the list changes
+
+    @Test func aRecordAddedAheadMovesThePlaceOn() {
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [5, 10, 20, 30]) == 2)
+        #expect(GalleryArranger.index(following: 2, from: [10, 20, 30], to: [5, 6, 10, 20, 30]) == 4)
+    }
+
+    @Test func aRecordRemovedAheadMovesThePlaceBack() {
+        #expect(GalleryArranger.index(following: 2, from: [10, 20, 30], to: [20, 30]) == 1)
+    }
+
+    @Test func aChangeBehindTheRecordLeavesThePlace() {
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [10, 20, 30, 40]) == 1)
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [10, 20]) == 1)
+    }
+
+    @Test func aRecordThatMovedIsFollowed() {
+        // A year was found: the record went from the end to the start.
+        #expect(GalleryArranger.index(following: 2, from: [10, 20, 30], to: [30, 10, 20]) == 0)
+    }
+
+    @Test func aRecordThatLeftTheListGivesNoPlace() {
+        #expect(GalleryArranger.index(following: 1, from: [10, 20, 30], to: [10, 30]) == nil)
+        #expect(GalleryArranger.index(following: 0, from: [10], to: []) == nil)
+    }
+
+    @Test func noRecordAtThePlaceGivesNoPlace() {
+        #expect(GalleryArranger.index(following: 0, from: [], to: [10, 20]) == nil)
+        #expect(GalleryArranger.index(following: 5, from: [10, 20], to: [10, 20, 30]) == nil)
+    }
+
+    @Test func aRecordListedSeveralTimesIsFollowedToItsNearestPlace() {
+        // Genre sort: record 20 under two genres, the cover on its second place.
+        #expect(GalleryArranger.index(following: 3, from: [20, 10, 30, 20], to: [5, 20, 10, 30, 20]) == 4)
+        #expect(GalleryArranger.index(following: 0, from: [20, 10, 30, 20], to: [5, 20, 10, 30, 20]) == 1)
+    }
 }

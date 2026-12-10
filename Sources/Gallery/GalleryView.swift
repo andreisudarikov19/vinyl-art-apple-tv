@@ -431,6 +431,7 @@ struct GalleryView: View {
                     reveal: reveal,
                     onBrowse: { browsedReleaseID = $0 },
                     tape: ScaleTape(groups: entries.map(\.group)),
+                    arrangement: GalleryArrangement(sort: sort, filter: filter),
                     tideEngaged: $tideEngaged
                 )
             case .grid:
