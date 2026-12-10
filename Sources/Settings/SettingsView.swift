@@ -50,7 +50,7 @@ struct SettingsView: View {
 
     enum Stop: Hashable {
         case scaleStyle, halo, refresh, signOut, about
-        case haloGallery, haloTrackList, haloCover
+        case haloGallery, haloTrackList, haloCover, haloWait
         case style(ScaleStyle)
     }
 
@@ -162,7 +162,7 @@ struct SettingsView: View {
 
     private var haloRows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHeader(title: "Ambient halo", line: "Choose where the light appears.")
+            SettingsPageHeader(title: "Ambient halo", line: "Choose where the halo appears and how long it waits.")
             SettingsRow("Gallery", value: haloSettings.gallery.displayName) {
                 changeHalo { $0.gallery = $0.gallery == .on ? .off : .on }
             }
@@ -177,6 +177,11 @@ struct SettingsView: View {
             }
             .focused($focus, equals: .haloCover)
             .padding(.top, SettingsLayout.rowGap)
+            SettingsRow("Starts after", value: haloSettings.wait.displayName) {
+                changeHalo { $0.cycleWait() }
+            }
+            .focused($focus, equals: .haloWait)
+            .padding(.top, SettingsLayout.rowGap)
         }
     }
 
@@ -186,7 +191,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             cardPreview
                 .frame(maxWidth: .infinity)
-                .frame(height: SettingsLayout.previewHeight)
+                .frame(height: page == .halo ? SettingsLayout.haloPreviewHeight : SettingsLayout.previewHeight)
             Rectangle()
                 .fill(Theme.line)
                 .frame(height: 1)
@@ -210,8 +215,11 @@ struct SettingsView: View {
             SettingsScalePreviewView(preview: preview, style: scaleStyle)
         case .style(let style):
             SettingsScalePreviewView(preview: preview, style: style)
-        case .halo, .haloGallery, .haloTrackList, .haloCover:
+        case .halo:
             SettingsHaloPicture()
+        case .haloGallery, .haloTrackList, .haloCover, .haloWait:
+            // A little smaller, to sit in the lower picture of this screen.
+            SettingsHaloPicture().scaleEffect(0.9)
         case .refresh:
             refreshPreview
         case .signOut:
@@ -273,35 +281,36 @@ struct SettingsView: View {
                 eyebrow: "APPEARANCE",
                 title: "Scale style",
                 text: "The scale under the cover shows where you are in your collection. Choose how it looks. Every style works the same way.",
-                hint: "Press Select to choose a style."
+                hint: "Press the clickpad to choose a style."
             )
         case .halo:
             SettingsCardText(
                 eyebrow: "APPEARANCE",
                 title: "Ambient halo",
-                text: "Slow light in the colours of the sleeve: a tide in the Gallery and on the track list, a lava lamp in the cover view. Each can be set separately.",
-                hint: "Press Select to open."
+                text: "The halo is a slow light in the cover’s colours. Choose where it appears and how long it waits.",
+                hint: "Press the clickpad to open."
             )
         case .refresh:
             SettingsCardText(
                 eyebrow: "COLLECTION",
                 title: "Refresh collection",
-                text: "Fetches the current state of your Discogs collection: new records, removed records and changed details.",
-                hint: refreshProgress == nil ? "Press Select to start." : "A refresh is running. It cannot be stopped."
+                text: "Use this after you add or remove records on Discogs. The app reads your whole collection again:",
+                bullets: ["Adds new records", "Removes the ones you took off Discogs", "Updates the rest"],
+                hint: refreshProgress == nil ? "Press the clickpad to start." : "A refresh is running. It cannot be stopped."
             )
         case .signOut:
             SettingsCardText(
                 eyebrow: "COLLECTION",
                 title: "Sign out",
                 text: "Signs this Apple TV out of your Discogs account.",
-                hint: "Press Select to choose what happens to the library."
+                hint: "Press the clickpad to choose what happens to your library."
             )
         case .about:
             SettingsCardText(
                 eyebrow: "ABOUT",
                 title: "About",
                 text: "The version of the app, its privacy policy, and where to get help.",
-                hint: "Press Select to open."
+                hint: "Press the clickpad to open."
             )
         case .style(let style):
             SettingsCardText(
@@ -315,8 +324,8 @@ struct SettingsView: View {
                 eyebrow: "IN THE GALLERY",
                 title: "Gallery",
                 choices: [
-                    .init(name: "On", text: "After half a minute without a press, the toolbar fades and the sleeve's colour swells and draws back behind the cover, like a tide.", isCurrent: haloSettings.gallery == .on),
-                    .init(name: "Off", text: "The Gallery stays as it is.", isCurrent: haloSettings.gallery == .off),
+                    .init(name: "On", text: "After \(haloSettings.wait.inASentence) without a swipe, the toolbar fades and the cover’s colour swells behind it and draws back, like a tide. In the **Grid**, the wall dims.", isCurrent: haloSettings.gallery == .on),
+                    .init(name: "Off", text: "The **Gallery** and the **Grid** stay as they are.", isCurrent: haloSettings.gallery == .off),
                 ]
             )
         case .haloTrackList:
@@ -324,7 +333,7 @@ struct SettingsView: View {
                 eyebrow: "ON THE TRACK LIST",
                 title: "Track list",
                 choices: [
-                    .init(name: "On", text: "After 15 seconds without a press, the sleeve's colour moves in from the top left corner and draws back, like a tide.", isCurrent: haloSettings.trackList == .on),
+                    .init(name: "On", text: "After \(haloSettings.wait.inASentence) without a swipe, the cover’s colour moves in from the top left corner and draws back, like a tide.", isCurrent: haloSettings.trackList == .on),
                     .init(name: "Off", text: "The background stays still.", isCurrent: haloSettings.trackList == .off),
                 ]
             )
@@ -333,10 +342,21 @@ struct SettingsView: View {
                 eyebrow: "IN THE COVER VIEW",
                 title: "Cover view",
                 choices: [
-                    .init(name: "On", text: "The light is always there.", isCurrent: haloSettings.coverView == .on),
-                    .init(name: "Off", text: "The sleeve alone, on black.", isCurrent: haloSettings.coverView == .off),
-                    .init(name: "Manual", text: "Left and Right on the remote turn the light off and on.", isCurrent: haloSettings.coverView == .manual),
+                    .init(name: "On", text: "The halo comes up by itself, \(haloSettings.wait.inASentence) after you open the cover view.", isCurrent: haloSettings.coverView == .on),
+                    .init(name: "Off", text: "The cover alone, on black.", isCurrent: haloSettings.coverView == .off),
+                    .init(name: "Manual", text: "Swipe right to turn the halo on and left to turn it off.", isCurrent: haloSettings.coverView == .manual),
                 ]
+            )
+        case .haloWait:
+            SettingsChoicesText(
+                eyebrow: "ON EVERY SCREEN",
+                title: "Starts after",
+                intro: "How long a screen waits without a swipe before its halo appears. The **Gallery**, the **Track list** and the **Cover view** share this wait.",
+                choices: HaloSettings.Wait.allCases.map { wait in
+                    .init(name: wait.displayName, text: "", isCurrent: haloSettings.wait == wait)
+                },
+                nameWidth: 240,
+                monoNames: true
             )
         }
     }
@@ -386,7 +406,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Stores a change to the three halo switches.
+    /// Stores a change to the halo settings.
     private func changeHalo(_ change: (inout HaloSettings) -> Void) {
         var settings = haloSettings
         change(&settings)
@@ -450,6 +470,25 @@ extension HaloSettings.CoverMode {
     }
 }
 
+extension HaloSettings.Wait {
+    var displayName: String {
+        switch self {
+        case .fiveSeconds: "5 seconds"
+        case .fifteenSeconds: "15 seconds"
+        case .thirtySeconds: "30 seconds"
+        case .oneMinute: "1 minute"
+        }
+    }
+
+    /// The wait as it reads inside a sentence: "After a minute without a swipe".
+    var inASentence: String {
+        switch self {
+        case .oneMinute: "a minute"
+        default: displayName
+        }
+    }
+}
+
 // MARK: - Pieces
 
 /// The measures of the Settings screens, in points on a 1920 by 1080 screen.
@@ -461,7 +500,11 @@ private enum SettingsLayout {
     static let cardTop: CGFloat = 120
     static let cardSize = CGSize(width: 940, height: 840)
     static let cardPadding: CGFloat = 64
-    static let previewHeight: CGFloat = 400
+    /// The picture at the top of the card. It gives up some of its height
+    /// to the text: the list under Refresh collection, and on the Ambient
+    /// halo screen the four waits under Starts after.
+    static let previewHeight: CGFloat = 370
+    static let haloPreviewHeight: CGFloat = 320
 }
 
 /// Ink, with a faint warm glow from the top right, behind the card. The
@@ -643,8 +686,10 @@ private struct SignOutDialog: View {
                     .tracking(-Theme.Size.albumTitle * 0.02)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
-                Text("You are signed in as \(accountName). Your library can stay on this Apple TV, ready for the next time you sign in, or be erased now.")
-                    .font(Theme.sans(Theme.Size.control))
+                SettingsMarkedText(
+                    "You are signed in as **\(accountName)**. Your library can stay on this Apple TV, ready for the next time you sign in, or be erased now.",
+                    size: Theme.Size.control
+                )
                     .foregroundStyle(Theme.body)
                     .lineSpacing(10)
                     .fixedSize(horizontal: false, vertical: true)
@@ -661,9 +706,12 @@ private struct SignOutDialog: View {
                         .focused($focus, equals: .erase)
                 }
                 .padding(.top, 36)
-                Text("Erasing removes the library from this Apple TV. It cannot be undone.")
-                    .font(Theme.sans(Theme.Size.small))
+                SettingsMarkedText(
+                    "**Sign out and erase library** removes your library from this Apple TV. It cannot be undone. Your collection on Discogs is not changed.",
+                    size: Theme.Size.small
+                )
                     .foregroundStyle(Theme.quiet)
+                    .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 20)
             }
@@ -724,24 +772,42 @@ private struct SignOutButtonLabel: View {
 }
 
 /// The card's text for a row: a yolk eyebrow, a Fraunces title, the
-/// explanation and a quiet hint.
+/// explanation, a list under it where there is one, and a quiet hint. The
+/// texts take the markup of `SettingsMarkup`.
 private struct SettingsCardText: View {
     let eyebrow: String
     let title: String
     let text: String
+    var bullets: [String] = []
     let hint: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsCardHeading(eyebrow: eyebrow, title: title)
-            Text(text)
-                .font(Theme.sans(Theme.Size.control))
+            SettingsMarkedText(text, size: Theme.Size.control)
                 .foregroundStyle(Theme.body)
                 .lineSpacing(12)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 18)
-            Text(hint)
-                .font(Theme.sans(Theme.Size.small))
+            if !bullets.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(bullets, id: \.self) { bullet in
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text(verbatim: "•")
+                                .font(Theme.sans(Theme.Size.small))
+                                .foregroundStyle(Theme.quiet)
+                                .frame(width: 40, alignment: .leading)
+                                .accessibilityHidden(true)
+                            SettingsMarkedText(bullet, size: Theme.Size.small)
+                                .foregroundStyle(Theme.body)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.top, 12)
+            }
+            SettingsMarkedText(hint, size: Theme.Size.small)
                 .foregroundStyle(Theme.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 22)
@@ -768,8 +834,9 @@ private struct SettingsCardHeading: View {
     }
 }
 
-/// The card's text for a halo switch: its choices, each with what it does,
-/// and a yolk tick on the one in use.
+/// The card's text for a halo setting: a line of introduction where one is
+/// needed, then its choices as a list, each with what it does, and a yolk
+/// tick on the one in use. The texts take the markup of `SettingsMarkup`.
 private struct SettingsChoicesText: View {
     struct Choice: Identifiable {
         let name: String
@@ -780,12 +847,31 @@ private struct SettingsChoicesText: View {
 
     let eyebrow: String
     let title: String
+    var intro: String?
     let choices: [Choice]
+    /// The width of the column of names.
+    var nameWidth: CGFloat = 134
+    /// Names that are values, as the rows show them, are in DM Mono.
+    var monoNames = false
+    var hint = "Press the clickpad to change."
+
+    private func nameFont(isCurrent: Bool) -> Font {
+        monoNames
+            ? Theme.mono(SettingsMarkup.valueSize(beside: Theme.Size.control), medium: isCurrent)
+            : Theme.sans(Theme.Size.control, isCurrent ? .semibold : .regular)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsCardHeading(eyebrow: eyebrow, title: title)
-            VStack(alignment: .leading, spacing: 14) {
+            if let intro {
+                SettingsMarkedText(intro, size: Theme.Size.small)
+                    .foregroundStyle(Theme.body)
+                    .lineSpacing(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 18)
+            }
+            VStack(alignment: .leading, spacing: monoNames ? 6 : 14) {
                 ForEach(choices) { choice in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
                         Image(systemName: "checkmark")
@@ -795,23 +881,23 @@ private struct SettingsChoicesText: View {
                             .frame(width: 40, alignment: .leading)
                             .accessibilityHidden(true)
                         Text(choice.name)
-                            .font(Theme.sans(Theme.Size.control, choice.isCurrent ? .semibold : .regular))
+                            .font(nameFont(isCurrent: choice.isCurrent))
                             .foregroundStyle(choice.isCurrent ? Theme.text : Theme.body)
-                            .frame(width: 134, alignment: .leading)
-                        Text(choice.text)
-                            .font(Theme.sans(Theme.Size.small))
-                            .foregroundStyle(Theme.body)
-                            .lineSpacing(6)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(width: nameWidth, alignment: .leading)
+                        if !choice.text.isEmpty {
+                            SettingsMarkedText(choice.text, size: Theme.Size.small)
+                                .foregroundStyle(Theme.body)
+                                .lineSpacing(6)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(.top, 20)
-            Text("Press Select to change.")
-                .font(Theme.sans(Theme.Size.small))
+            .padding(.top, intro == nil ? 20 : 14)
+            SettingsMarkedText(hint, size: Theme.Size.small)
                 .foregroundStyle(Theme.quiet)
-                .padding(.top, 24)
+                .padding(.top, intro == nil ? 24 : 18)
         }
     }
 }

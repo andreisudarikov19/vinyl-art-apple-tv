@@ -100,7 +100,7 @@
 <h3 class="subhead">The scale</h3>
 <p class="text">Under the title is a scale, like the dial of an old radio. Each tick is one record, and the yellow needle marks where you are. The labels follow the order you chose: years, letters or genres. On the right is your place in the collection, for example <code class="ui-value">20 / 30</code>. You can choose how the scale looks in <a href="#settings">Settings</a>.</p>
 <h3 class="subhead">The halo</h3>
-<p class="text">Stop swiping for 30 seconds and the cover’s colour swells slowly behind it and draws back, like a tide. We call this light the halo. While it moves, the toolbar fades away, the scale dims and its needle glows. Any swipe brings everything back. To switch it off, open <a href="#settings">Settings</a> and choose <strong class="ui-name">Ambient halo</strong>.</p>
+<p class="text">Stop swiping for 15 seconds and the cover’s colour swells slowly behind it and draws back, like a tide. We call this light the halo. While it moves, the toolbar fades away, the scale dims and its needle glows. Any swipe brings everything back. You can switch it off, or change how long it waits, on <a href="#turn-the-halo-on-or-off">the <strong class="ui-name">Ambient halo</strong> screen</a> in Settings.</p>
 </div>
 </div>
 <aside class="controls">
@@ -127,7 +127,7 @@
 <p class="text">Would you like to see more records at once? The <strong class="ui-name">Grid</strong> fills the screen with your covers, seven across and four rows at a time.</p>
 <p class="text">The highlighted record sits on a yellow card with its title and artist. While you move, the scale appears at the foot of the screen. It leaves three seconds after your last swipe.</p>
 <p class="text">The toolbar stays out of the way here. Swipe up from the top row to bring it in, and swipe down to send it away. Pressing <svg class="back-glyph" role="img" aria-label="Back" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11.5 6.2 7.9 10l3.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> on the wall brings it in as well. If you have chosen a genre, its name stays in the top right corner.</p>
-<p class="text">After 30 seconds without a swipe, the wall dims, the card turns dark and the halo rises behind it. Any swipe brings the wall back.</p>
+<p class="text">After the same wait as in the Gallery, 15 seconds to begin with, the wall dims, the card turns dark and the halo rises behind it. Any swipe brings the wall back.</p>
 <p class="text">To switch between the <strong class="ui-name">Gallery</strong> and the <strong class="ui-name">Grid</strong>, use the two view buttons on <a href="#sort-filter-suggest">the toolbar</a>.</p>
 </div>
 </div>
@@ -197,17 +197,9 @@
 <p class="text">Swipe up to see the cover by itself, large, on a black background. This is the cover view. Swipe down to return to the track list. The cover breathes and drifts very slowly, so the picture is never quite still.</p>
 <img loading="lazy" width="1920" height="1080" src="assets/screens/cover-view.jpg" alt="A record’s cover on its own, with the halo glowing behind it in the cover’s colours." class="screenshot">
 <h3 class="subhead">The halo</h3>
-<p class="text">In the cover view, the halo is a slow light in the cover’s colours behind the sleeve. To begin with, you switch it yourself: swipe right to turn it on and left to turn it off. A short line at the foot of the screen confirms it, <code class="ui-value">HALO ON</code> or <code class="ui-value">HALO OFF</code>.</p>
-<p class="text">The track list can have a light of its own: a tide of the cover’s colour from the top left corner, after 15 seconds without a swipe. It is off to begin with.</p>
-<h3 id="turn-the-halo-on-or-off" class="subhead">To choose where the halo appears</h3>
-<ol class="steps">
-<li class="step-line"><span class="step-line__num">1.</span><span>Press <svg class="back-glyph" role="img" aria-label="Back" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11.5 6.2 7.9 10l3.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> to return to your collection.</span></li>
-<li class="step-line"><span class="step-line__num">2.</span><span>Swipe up to the toolbar, swipe right until the gear is highlighted, then press the clickpad. Settings opens.</span></li>
-<li class="step-line"><span class="step-line__num">3.</span><span>Choose <strong class="ui-name">Ambient halo</strong>.</span></li>
-<li class="step-line"><span class="step-line__num">4.</span><span>Highlight <strong class="ui-name">Gallery</strong>, <strong class="ui-name">Track list</strong> or <strong class="ui-name">Cover view</strong> and press the clickpad to change it. The card on the right explains each choice.</span></li>
-<li class="step-line"><span class="step-line__num">5.</span><span>Press <svg class="back-glyph" role="img" aria-label="Back" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11.5 6.2 7.9 10l3.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> until you are back in your collection.</span></li>
-</ol>
-<p class="text"><strong class="ui-name">Gallery</strong> and <strong class="ui-name">Track list</strong> can be <strong class="ui-name">On</strong> or <strong class="ui-name">Off</strong>. <strong class="ui-name">Cover view</strong> has three choices: <strong class="ui-name">On</strong>, where the light is always there; <strong class="ui-name">Off</strong>; and <strong class="ui-name">Manual</strong>, where you switch it with swipes left and right. The app remembers your choices.</p>
+<p class="text">In the cover view, the halo is a slow light in the cover’s colours behind the sleeve. To begin with, you switch it yourself: swipe right to turn it on and left to turn it off. A short line at the foot of the screen confirms it, <code class="ui-value">HALO ON</code> or <code class="ui-value">HALO OFF</code>. Once it is on, the light waits as long as it does in the Gallery, 15 seconds to begin with, and then comes up slowly.</p>
+<p class="text">The track list can have a light of its own: a tide of the cover’s colour from the top left corner, after the same wait without a swipe. It is off to begin with.</p>
+<p class="text">Each of these lights has its own row on <a href="#turn-the-halo-on-or-off">the <strong class="ui-name">Ambient halo</strong> screen</a> in Settings, and one more row sets the wait for all of them.</p>
 <h3 id="cover-art" class="subhead">Covers that improve</h3>
 <p class="text">The app first shows the cover image from Discogs. When it finds a better one, it swaps it in, so a cover can change while you watch. It looks for better covers at MusicBrainz, an open music database, and the Cover Art Archive.</p>
 </div>
@@ -239,13 +231,23 @@
 <p class="text">Here is what each row does, from top to bottom.</p>
 <ul class="plain-list">
 <li class="def"><strong class="def__name">Scale style</strong><span class="def__text">Chooses how the scale under the cover looks: <strong class="ui-name">Slide rule</strong>, a classic straight radio scale, or <strong class="ui-name">Glass lens</strong>, where a glass lens rides over the needle. The card shows a live preview of each. Both work the same way.</span></li>
-<li class="def"><strong class="def__name">Ambient halo</strong><span class="def__text">Chooses where the halo appears: in the Gallery, on the track list and in the cover view. See <a href="#turn-the-halo-on-or-off">To choose where the halo appears</a>.</span></li>
+<li class="def"><strong class="def__name">Ambient halo</strong><span class="def__text">Opens a screen of its own, where you choose where the halo appears and how long it waits. See <a href="#turn-the-halo-on-or-off">To choose where the halo appears</a>, below.</span></li>
 <li id="refresh-your-collection" class="def"><strong class="def__name">Refresh collection</strong><span class="def__text">Use this after you add or remove records on Discogs. The app reads your whole collection again. It adds new records, removes the ones you have taken off Discogs and updates the rest. The card shows the progress, for example <code class="ui-value">120 / 800</code>. You can leave Settings and keep browsing while it runs. A refresh cannot be stopped.</span></li>
 <li class="def"><strong class="def__name">Sign out</strong><span class="def__text">Shows the Discogs username you are signed in with. Selecting it asks what should happen to your library. <strong class="ui-name">Cancel</strong> is highlighted when the question opens, so a stray press does nothing.</span></li>
 <li class="def"><strong class="def__name">Sign out and keep library</strong><span class="def__text">Signs you out of Discogs on this Apple TV and keeps your library here. When you sign in again with the same account, your library is there at once.</span></li>
 <li class="def"><strong class="def__name">Sign out and erase library</strong><span class="def__text"><span class="careful">Careful</span>Signs you out and deletes your library from this Apple TV. It cannot be undone. Your collection on Discogs is not changed, so signing in again loads the library from there once more. Your view, sort order and halo choices are kept.</span></li>
 <li class="def"><strong class="def__name"><strong class="ui-name">About</strong></strong><span class="def__text">Opens <a href="#about">the <strong class="ui-name">About</strong> screen</a>, with the app’s version number.</span></li>
 </ul>
+<h3 id="turn-the-halo-on-or-off" class="subhead">To choose where the halo appears</h3>
+<p class="text">Choose <strong class="ui-name">Ambient halo</strong> to open a second screen. It has a row for each place the halo can appear, and a last row for how long it waits. Highlight a row and press the clickpad to move to its next choice. The card on the right explains the choices.</p>
+<img loading="lazy" width="1920" height="1080" src="assets/screens/settings-halo.jpg" alt="The Ambient halo screen: the rows Gallery, Track list, Cover view and Starts after on the left, with Starts after highlighted and set to 15 seconds, and a card on the right that explains it." class="screenshot">
+<ul class="plain-list">
+<li class="def"><strong class="def__name">Gallery</strong><span class="def__text"><strong class="ui-name">On</strong> or <strong class="ui-name">Off</strong>. The tide of colour behind the cover in <a href="#gallery-coverflow">the Gallery</a>, and the dimmed wall in <a href="#gallery-grid">the Grid</a>. It is on to begin with.</span></li>
+<li class="def"><strong class="def__name">Track list</strong><span class="def__text"><strong class="ui-name">On</strong> or <strong class="ui-name">Off</strong>. A tide of the cover’s colour behind the track list on <a href="#open-a-record">the record screen</a>. It is off to begin with.</span></li>
+<li class="def"><strong class="def__name">Cover view</strong><span class="def__text"><strong class="ui-name">On</strong>, where the light comes by itself; <strong class="ui-name">Off</strong>; or <strong class="ui-name">Manual</strong>, where you switch it with swipes left and right. It is <strong class="ui-name">Manual</strong> to begin with.</span></li>
+<li class="def"><strong class="def__name">Starts after</strong><span class="def__text">How long every screen waits without a swipe before its light appears: <code class="ui-value">5 seconds</code>, <code class="ui-value">15 seconds</code>, <code class="ui-value">30 seconds</code> or <code class="ui-value">1 minute</code>. One wait serves all three rows above. It is 15 seconds to begin with.</span></li>
+</ul>
+<p class="text">The app remembers your choices. Press <svg class="back-glyph" role="img" aria-label="Back" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11.5 6.2 7.9 10l3.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> to return to the list of rows.</p>
 </div>
 </div>
 <aside class="controls">

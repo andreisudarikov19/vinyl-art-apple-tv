@@ -24,7 +24,7 @@ struct HaloLight: View {
 
     /// The light moves slowly; this is plenty.
     private static let framesPerSecond = 15.0
-    static let fadeIn: TimeInterval = 3
+    static let fadeIn: TimeInterval = 4.5
     static let fadeOut: TimeInterval = 0.4
 
     var body: some View {

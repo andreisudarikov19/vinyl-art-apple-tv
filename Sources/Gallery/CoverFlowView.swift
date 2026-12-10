@@ -57,6 +57,11 @@ struct CoverFlowView: View {
         (preferences.first?.haloSettings ?? HaloSettings()).gallery == .on
     }
 
+    /// Seconds without a press before the tide, Ambient halo › Starts after.
+    private var haloWait: TimeInterval {
+        (preferences.first?.haloSettings ?? HaloSettings()).wait.seconds
+    }
+
     // Tuning knobs
     // The vertical budget is spec 01 (design-handoff/specs/01-gallery-and-scale.md),
     // in points from the top of a 1080 pt screen. The cover is 552 pt square.
@@ -447,14 +452,15 @@ struct CoverFlowView: View {
     }
 
     /// Cancels any in-flight idle countdown and starts a fresh wait.
-    /// The tide stops immediately; it starts again after the idle time of no input.
+    /// The tide stops immediately; it starts again after the wait set in
+    /// Settings, read when the count starts.
     /// No-op when the Gallery's switch is off.
     private func restartHaloIdleTimer() {
         haloIdleTask?.cancel()
         tideEngaged = false
         guard isAutoHalo, focused else { return }
         haloIdleTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(TideTiming.galleryIdle))
+            try? await Task.sleep(for: .seconds(haloWait))
             guard !Task.isCancelled else { return }
             tideEngaged = true
         }

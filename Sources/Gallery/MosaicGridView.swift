@@ -55,6 +55,11 @@ struct MosaicGridView: View {
         (preferences.first?.haloSettings ?? HaloSettings()).gallery == .on
     }
 
+    /// Seconds without a press before idle, Ambient halo › Starts after.
+    private var haloWait: TimeInterval {
+        (preferences.first?.haloSettings ?? HaloSettings()).wait.seconds
+    }
+
     private var current: CachedRelease? {
         releases.indices.contains(index) ? releases[index] : nil
     }
@@ -372,11 +377,12 @@ struct MosaicGridView: View {
         scaleShown = false
     }
 
-    /// Counts from the last press. Idle starts after the Gallery's idle time.
+    /// Counts from the last press. Idle starts after the wait set in
+    /// Settings, read when the count starts.
     private func restartIdleTimer() {
         idleTask?.cancel()
         idleTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(TideTiming.galleryIdle))
+            try? await Task.sleep(for: .seconds(haloWait))
             guard !Task.isCancelled, focused else { return }
             hideScale()
             idle = true
@@ -431,7 +437,8 @@ enum GridLook {
     static let rowGlide: TimeInterval = 0.3
     /// Ink over the wall at idle.
     static let idleDim = 0.74
-    static let idleIn: TimeInterval = 3
+    /// As long as the halo takes to fade in.
+    static let idleIn: TimeInterval = 4.5
     static let idleOut: TimeInterval = 0.5
 }
 

@@ -117,6 +117,8 @@ struct ScaleNeedleGlow: View {
     /// The needle runs from 40 pt to the bottom of the 72 pt box, so its
     /// middle is 20 pt below the box's.
     private static let needleCentre: CGFloat = 20
+    /// The glow warms up a little ahead of the halo's 4.5 seconds.
+    static let glowIn: TimeInterval = 3.75
 
     var body: some View {
         ZStack {
@@ -141,7 +143,7 @@ struct ScaleNeedleGlow: View {
         }
         .offset(y: Self.needleCentre)
         .opacity(idle ? 1 : 0)
-        .animation(.easeInOut(duration: idle ? 2.5 : 0.4), value: idle)
+        .animation(.easeInOut(duration: idle ? Self.glowIn : 0.4), value: idle)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
