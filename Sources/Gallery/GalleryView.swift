@@ -84,7 +84,10 @@ struct GalleryView: View {
         }
         // Menu on the remote dismisses the cover and returns to the gallery.
         .fullScreenCover(isPresented: $showingSettings) { settingsScreen }
-        .onChange(of: layout) { _, new in preferences.first?.galleryLayout = new }
+        .onChange(of: layout) { _, new in
+            preferences.first?.galleryLayout = new
+            saveNow()
+        }
         .onChange(of: browsedReleaseID) { _, new in rememberBrowsed(new) }
         .onChange(of: scenePhase) { _, phase in
             // Leaving the screen, for the app switcher or the Home Screen:
@@ -93,6 +96,7 @@ struct GalleryView: View {
         }
         .onChange(of: sort) { _, new in
             preferences.first?.gallerySort = new
+            saveNow()
             revealBrowsed()
         }
         .onChange(of: filter) { _, _ in revealBrowsed() }
@@ -263,6 +267,9 @@ struct GalleryView: View {
         }
     }
 
+    /// Writes the preferences to disk at once. SwiftData's own autosave can
+    /// come seconds after a change, and an app closed from the app switcher
+    /// before then would open in the old view or order.
     private func saveNow() {
         saveTask?.cancel()
         saveTask = nil
