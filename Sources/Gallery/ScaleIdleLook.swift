@@ -22,6 +22,10 @@ enum ScaleIdleLook {
     ]
     /// Where the light falls to its last stop.
     static let readingLightReach: Double = 120
+    /// The needle's light, in points below the top of the scale's 72 pt box:
+    /// just under the needle's tip, which is at 40 pt. The reading and the
+    /// title block above the scale (`TitleIdleLook`) are lit from here.
+    static let lightBelowBoxTop: CGFloat = 46
     /// The reading's own colour in use: yolk (`Theme.yolk`).
     static let readingInUse = RGB(r: 0.957, g: 0.769, b: 0.267)
 
@@ -155,6 +159,8 @@ struct ScaleNeedleGlow: View {
     private static let needleCentre: CGFloat = 20
     /// The glow warms up a little ahead of the halo's 4.5 seconds.
     static let glowIn: TimeInterval = 3.75
+    /// It goes out quickly with the first press.
+    static let glowOut: TimeInterval = 0.4
 
     var body: some View {
         ZStack {
@@ -179,7 +185,7 @@ struct ScaleNeedleGlow: View {
         }
         .offset(y: Self.needleCentre)
         .opacity(idle ? 1 : 0)
-        .animation(.easeInOut(duration: idle ? Self.glowIn : 0.4), value: idle)
+        .animation(.easeInOut(duration: idle ? Self.glowIn : Self.glowOut), value: idle)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

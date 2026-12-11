@@ -137,7 +137,7 @@ private struct ScaleCanvas: View {
         )
         text.shading = ScaleIdleLook.readingShading(
             idle: idle,
-            light: CGPoint(x: size.width / 2, y: needleTop + 6)
+            light: CGPoint(x: size.width / 2, y: ScaleIdleLook.lightBelowBoxTop)
         )
         readingContext.draw(text, at: CGPoint(x: size.width / 2, y: labelY), anchor: .center)
     }

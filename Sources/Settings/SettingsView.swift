@@ -50,7 +50,7 @@ struct SettingsView: View {
 
     enum Stop: Hashable {
         case scaleStyle, halo, refresh, signOut, about
-        case haloGallery, haloTrackList, haloCover, haloWait
+        case haloGallery, haloTrackList, haloCover, haloWait, haloTitleLight
         case style(ScaleStyle)
     }
 
@@ -182,6 +182,11 @@ struct SettingsView: View {
             }
             .focused($focus, equals: .haloWait)
             .padding(.top, SettingsLayout.rowGap)
+            SettingsRow("Title light", value: haloSettings.titleLight.displayName) {
+                changeHalo { $0.cycleTitleLight() }
+            }
+            .focused($focus, equals: .haloTitleLight)
+            .padding(.top, SettingsLayout.rowGap)
         }
     }
 
@@ -217,7 +222,7 @@ struct SettingsView: View {
             SettingsScalePreviewView(preview: preview, style: style)
         case .halo:
             SettingsHaloPicture()
-        case .haloGallery, .haloTrackList, .haloCover, .haloWait:
+        case .haloGallery, .haloTrackList, .haloCover, .haloWait, .haloTitleLight:
             // A little smaller, to sit in the lower picture of this screen.
             SettingsHaloPicture().scaleEffect(0.9)
         case .refresh:
@@ -358,6 +363,15 @@ struct SettingsView: View {
                 nameWidth: 240,
                 monoNames: true
             )
+        case .haloTitleLight:
+            SettingsChoicesText(
+                eyebrow: "IN THE GALLERY",
+                title: "Title light",
+                intro: "How strongly the needle lights the record’s title and artist while the halo is on in the **Gallery**.",
+                choices: HaloSettings.TitleLight.allCases.map { light in
+                    .init(name: light.displayName, text: light.note, isCurrent: haloSettings.titleLight == light)
+                }
+            )
         }
     }
 
@@ -485,6 +499,25 @@ extension HaloSettings.Wait {
         switch self {
         case .oneMinute: "a minute"
         default: displayName
+        }
+    }
+}
+
+extension HaloSettings.TitleLight {
+    var displayName: String {
+        switch self {
+        case .subtle: "Subtle"
+        case .medium: "Medium"
+        case .strong: "Strong"
+        }
+    }
+
+    /// The line beside the strength's name on its card.
+    var note: String {
+        switch self {
+        case .subtle: "A wide, soft light. The ends of a long title dim a little."
+        case .medium: "A warmer light that fades sooner."
+        case .strong: "A close, warm light. The ends of a long title are in shadow."
         }
     }
 }
