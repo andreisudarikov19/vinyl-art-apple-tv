@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// The attribution line the Discogs API terms require beside any Discogs data.
+/// It is on the record screen, the Gallery and the Grid (`GalleryNotice`).
 enum DiscogsNotice {
     static let text = "Data provided by Discogs"
 
@@ -26,8 +27,9 @@ struct DiscogsNoticeButtonStyle: ButtonStyle {
 struct DiscogsNoticeLabel: View {
     @Environment(\.isFocused) private var isFocused
 
-    /// The room at each side of the pill. The record screen pulls the label
-    /// back by this much, so the icon lines up with the table's left edge.
+    /// The room at each side of the pill. The record screen and the Gallery
+    /// pull the label back by this much, so the icon, not the pill's room,
+    /// sits on the left margin.
     static let sidePadding: CGFloat = 24
     static let height: CGFloat = 58
 
@@ -51,11 +53,12 @@ struct DiscogsNoticeLabel: View {
     }
 }
 
-/// The panel that takes the track list's place when the Discogs line is
-/// chosen (spec 04, reference/RecordDiscogsQR.jpg): a QR code for this
-/// release's page on discogs.com, the attribution at full size, the
-/// non-affiliation notice, and the address in type for anyone who cannot
-/// scan. Nothing on it takes focus; Menu closes it.
+/// The panel the Discogs line opens (spec 04, reference/RecordDiscogsQR.jpg):
+/// a QR code for this release's page on discogs.com, the attribution at full
+/// size, the non-affiliation notice, and the address in type for anyone who
+/// cannot scan. On the record screen it takes the track list's place; in the
+/// Gallery it stands over the dimmed covers. Nothing on it takes focus; Menu
+/// closes it.
 struct DiscogsReleasePanel: View {
     let releaseId: Int
 

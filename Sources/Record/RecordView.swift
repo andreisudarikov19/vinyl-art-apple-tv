@@ -557,8 +557,6 @@ struct RecordView: View {
         return value + tail
     }
 
-    /// The Discogs attribution, at the foot of the left column. Discogs' API terms require it beside its data. Selecting it shows
-    /// a QR code of the release page, as tvOS cannot open links.
     /// "Another suggestion", on the top left corner of a suggested record's
     /// sleeve like a shop sticker (spec 04). It says the record was suggested
     /// and offers the next one. Focus starts here; Down goes to the Discogs
@@ -605,6 +603,10 @@ struct RecordView: View {
         }
     }
 
+    /// The Discogs attribution, at the foot of the left column. Discogs' API
+    /// terms require it beside its data. Selecting it shows a QR code of the
+    /// release page, as tvOS cannot open links. The Gallery has the same
+    /// button on its scale's row.
     private var discogsNotice: some View {
         Button {
             setDiscogsPanel(!showingDiscogsQR)
