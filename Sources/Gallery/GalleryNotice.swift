@@ -6,8 +6,8 @@ import SwiftUI
 ///
 /// In the Gallery it is the record screen's button, on the scale's row at
 /// the left margin, across from the count; pressing it shows the panel with
-/// the QR code for the record in view. In the Grid it is a small pill in the
-/// same place, and not a control. The rules are here, free of views, so they
+/// the QR code for the record in view. In the Grid it is a small line on the
+/// card of the record in focus, and not a control. The rules are here, free of views, so they
 /// can be tested.
 enum GalleryNotice {
     /// What can have focus in the Gallery, under the toolbar.

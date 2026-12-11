@@ -11,8 +11,8 @@ import SwiftUI
 /// It keeps its own place in the collection (`index`) and moves the wall
 /// under the focus, so the row in focus is the second of the four wherever
 /// the ends of the wall allow. The toolbar is the Gallery's: it is on screen
-/// only while it has focus, which the parent decides. The Discogs line in
-/// the bottom left corner is a mark, not a control.
+/// only while it has focus, which the parent decides. The Discogs line is
+/// on the card, under the artist; it is not a control.
 struct MosaicGridView: View {
     let releases: [CachedRelease]
     var onOpen: (CachedRelease) -> Void
@@ -82,7 +82,6 @@ struct MosaicGridView: View {
                     scaleLayer(grid)
                     toolbarFade
                     chip
-                    notice(grid)
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .clipped()
@@ -101,6 +100,7 @@ struct MosaicGridView: View {
                 .focusEffectDisabled()
                 .focused($focused)
                 .accessibilityLabel(current?.galleryAccessibilityLabel ?? "")
+                .accessibilityValue(DiscogsNotice.text)
                 .onMoveCommand { direction in
                     move(direction)
                 }
@@ -289,29 +289,6 @@ struct MosaicGridView: View {
         }
     }
 
-    /// The Discogs attribution, which Discogs' API terms require beside its
-    /// data: a small pill at the left margin, level with the count across
-    /// from it, and on screen whether the scale is or not. Not a control: it
-    /// takes no focus, so it carries no QR icon. It is drawn over the
-    /// scale's dark fade, so it dims itself at idle, as far as the wall does.
-    /// It gives way while the card stands on it.
-    private func notice(_ grid: GridMeasures) -> some View {
-        let frame = GridLook.noticeFrame
-        let covered = grid.cardCoversNotice(index: index, topRow: topRow)
-        return Text(DiscogsNotice.text)
-            .font(Theme.sans(GridLook.noticeTextSize))
-            .foregroundStyle(Theme.quiet)
-            .lineLimit(1)
-            .frame(width: frame.width, height: frame.height)
-            .background(Theme.ink.opacity(0.82), in: Capsule())
-            .opacity(idle ? 1 - GridLook.idleDim : 1)
-            .animation(.easeInOut(duration: idle ? GridLook.idleIn : GridLook.idleOut), value: idle)
-            .opacity(covered ? 0 : 1)
-            .animation(.easeInOut(duration: GridLook.scaleFade), value: covered)
-            .position(x: frame.midX, y: frame.midY)
-            .allowsHitTesting(false)
-    }
-
     // MARK: - Behaviour
 
     /// Select opens the record. At idle the press only ends the idle state.
@@ -442,7 +419,10 @@ enum GridLook {
     /// The card's sleeve: a wall sleeve at 1.18 times its size.
     static let cardSleeve: CGFloat = 322
     static let cardMargin: CGFloat = 10
-    static let cardCaption: CGFloat = 94
+    /// The title, the artist and the Discogs line under them.
+    static let cardCaption: CGFloat = 118
+    /// The Discogs line on the card: half the size of the Gallery's.
+    static let noticeTextSize: CGFloat = 13
     static let cardSize = CGSize(width: cardSleeve + 2 * cardMargin, height: cardMargin + cardSleeve + cardCaption)
     static let cardRadius: CGFloat = 26
     static let sleeveRadius: CGFloat = 16
@@ -458,12 +438,6 @@ enum GridLook {
     static let scaleFade: TimeInterval = 0.3
     /// Seconds the scale stays after the last press.
     static let scaleStay: TimeInterval = 3
-
-    /// The Discogs line: a pill at the left margin, centred where the count
-    /// is on the scale's row.
-    /// Half the size of the Gallery's line: 12.5 pt type in a pill 22 pt high.
-    static let noticeTextSize: CGFloat = 12.5
-    static let noticeFrame = CGRect(x: Theme.safeSide, y: scaleTop + 50 - 11, width: 166, height: 22)
 
     static let rowGlide: TimeInterval = 0.3
     /// Ink over the wall at idle.
@@ -542,11 +516,6 @@ struct GridMeasures: Equatable {
         return CGRect(x: x, y: y, width: card.width, height: card.height)
     }
 
-    /// The card for `index` stands on the Discogs line: only in the last row
-    /// on screen, in the first two columns.
-    func cardCoversNotice(index: Int, topRow: Int) -> Bool {
-        cardFrame(index: index, topRow: topRow).intersects(GridLook.noticeFrame)
-    }
 }
 
 // MARK: - Pieces
@@ -572,8 +541,8 @@ private struct GridTile: View {
     }
 }
 
-/// The card for the sleeve in focus: yolk, with the sleeve, the album title
-/// and the artist. At idle it goes dark, with a fine line around it.
+/// The card for the sleeve in focus: yolk, with the sleeve, the album title,
+/// the artist and the Discogs line. At idle it goes dark, with a fine line around it.
 private struct GridCard: View {
     let release: CachedRelease
     let idle: Bool
@@ -595,6 +564,15 @@ private struct GridCard: View {
                     .foregroundStyle(idle ? Theme.body : Theme.onYolk.opacity(0.72))
                     .lineLimit(1)
                     .frame(height: 30)
+                // The Discogs attribution, which Discogs' API terms require
+                // beside its data: here it is beside the title and artist,
+                // and goes wherever the card goes.
+                Text(DiscogsNotice.text)
+                    .font(Theme.sans(GridLook.noticeTextSize, .medium))
+                    .foregroundStyle(idle ? Theme.quiet : Theme.onYolk.opacity(0.55))
+                    .lineLimit(1)
+                    .frame(height: 18)
+                    .padding(.top, 6)
             }
             .padding(.top, 13)
             .padding(.horizontal, 8 + GridLook.cardMargin)
