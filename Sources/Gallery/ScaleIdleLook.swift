@@ -73,6 +73,42 @@ enum ScaleIdleLook {
     }
 }
 
+/// The fade at the two ends of the scale's box, shared by every style:
+/// labels and ticks go out toward each end, never by changing colour. On its
+/// own the fade takes the outer tenth of the box. Where something stands at
+/// an end of the scale's row, the tape is gone under it (`clear` points from
+/// each end) and whole again `rise` of the box further in.
+enum ScaleEndFade {
+    /// The share of the box the fade takes when nothing is kept clear.
+    static let plain = 0.1
+    /// The share of the box the tape rises over, past what is kept clear.
+    static let rise = 0.05
+
+    /// Where the tape starts to show and where it is whole, as shares of a
+    /// box `width` wide, from either end.
+    static func reach(clear: Double, width: Double) -> (gone: Double, whole: Double) {
+        guard width > 0, clear > 0 else { return (0, plain) }
+        let gone = min(clear / width, 0.5 - rise)
+        return (gone, max(plain, gone + rise))
+    }
+
+    static func mask(clear: CGFloat, width: CGFloat) -> LinearGradient {
+        let reach = reach(clear: Double(clear), width: Double(width))
+        return LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .clear, location: reach.gone),
+                .init(color: .white, location: reach.whole),
+                .init(color: .white, location: 1 - reach.whole),
+                .init(color: .clear, location: 1 - reach.gone),
+                .init(color: .clear, location: 1),
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+}
+
 /// How tall and how bright a tick is, shared by every style (spec 01).
 /// Only a group that carries a label gets the tall white tick; a group whose
 /// label was skipped gets a middle one, so every tall tick can be read.

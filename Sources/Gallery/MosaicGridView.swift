@@ -11,7 +11,8 @@ import SwiftUI
 /// It keeps its own place in the collection (`index`) and moves the wall
 /// under the focus, so the row in focus is the second of the four wherever
 /// the ends of the wall allow. The toolbar is the Gallery's: it is on screen
-/// only while it has focus, which the parent decides.
+/// only while it has focus, which the parent decides. The Discogs line is
+/// on the card, under the artist; it is not a control.
 struct MosaicGridView: View {
     let releases: [CachedRelease]
     var onOpen: (CachedRelease) -> Void
@@ -99,6 +100,7 @@ struct MosaicGridView: View {
                 .focusEffectDisabled()
                 .focused($focused)
                 .accessibilityLabel(current?.galleryAccessibilityLabel ?? "")
+                .accessibilityValue(DiscogsNotice.text)
                 .onMoveCommand { direction in
                     move(direction)
                 }
@@ -232,9 +234,9 @@ struct MosaicGridView: View {
     private var scale: some View {
         switch preferences.first?.scaleStyle ?? .slideRule {
         case .slideRule:
-            SlideRuleScale(tape: tape, current: index, total: releases.count, idle: false)
+            SlideRuleScale(tape: tape, current: index, total: releases.count, idle: false, clearEnds: GalleryNotice.scaleClearance)
         case .glassLens:
-            GlassLensScale(tape: tape, current: index, total: releases.count, idle: false)
+            GlassLensScale(tape: tape, current: index, total: releases.count, idle: false, clearEnds: GalleryNotice.scaleClearance)
         }
     }
 
@@ -417,7 +419,10 @@ enum GridLook {
     /// The card's sleeve: a wall sleeve at 1.18 times its size.
     static let cardSleeve: CGFloat = 322
     static let cardMargin: CGFloat = 10
-    static let cardCaption: CGFloat = 94
+    /// The title, the artist and the Discogs line under them.
+    static let cardCaption: CGFloat = 118
+    /// The Discogs line on the card: half the size of the Gallery's.
+    static let noticeTextSize: CGFloat = 13
     static let cardSize = CGSize(width: cardSleeve + 2 * cardMargin, height: cardMargin + cardSleeve + cardCaption)
     static let cardRadius: CGFloat = 26
     static let sleeveRadius: CGFloat = 16
@@ -510,6 +515,7 @@ struct GridMeasures: Equatable {
         y = min(max(y, Theme.safeTopBottom), size.height - Theme.safeTopBottom - card.height)
         return CGRect(x: x, y: y, width: card.width, height: card.height)
     }
+
 }
 
 // MARK: - Pieces
@@ -535,8 +541,8 @@ private struct GridTile: View {
     }
 }
 
-/// The card for the sleeve in focus: yolk, with the sleeve, the album title
-/// and the artist. At idle it goes dark, with a fine line around it.
+/// The card for the sleeve in focus: yolk, with the sleeve, the album title,
+/// the artist and the Discogs line. At idle it goes dark, with a fine line around it.
 private struct GridCard: View {
     let release: CachedRelease
     let idle: Bool
@@ -558,6 +564,15 @@ private struct GridCard: View {
                     .foregroundStyle(idle ? Theme.body : Theme.onYolk.opacity(0.72))
                     .lineLimit(1)
                     .frame(height: 30)
+                // The Discogs attribution, which Discogs' API terms require
+                // beside its data: here it is beside the title and artist,
+                // and goes wherever the card goes.
+                Text(DiscogsNotice.text)
+                    .font(Theme.sans(GridLook.noticeTextSize, .medium))
+                    .foregroundStyle(idle ? Theme.quiet : Theme.onYolk.opacity(0.55))
+                    .lineLimit(1)
+                    .frame(height: 18)
+                    .padding(.top, 6)
             }
             .padding(.top, 13)
             .padding(.horizontal, 8 + GridLook.cardMargin)

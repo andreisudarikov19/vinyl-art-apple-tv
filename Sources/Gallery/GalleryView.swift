@@ -32,6 +32,8 @@ struct GalleryView: View {
     @State private var refresh: RefreshState = .idle
     /// The tide is moving: the toolbar fades out behind it.
     @State private var tideEngaged = false
+    /// The Gallery's Discogs panel is open: the toolbar goes away under it.
+    @State private var noticePanelShown = false
     @State private var showingSettings = false
     /// The Grid has called the toolbar: it is shown before it is given focus.
     @State private var toolbarCalled = false
@@ -126,12 +128,13 @@ struct GalleryView: View {
         }
     }
 
-    /// In the Gallery the toolbar fades out while the tide moves. In the Grid
+    /// In the Gallery the toolbar fades out while the tide moves, and while
+    /// the Discogs panel is open over it. In the Grid
     /// it is on screen only while it has focus or one of its menus is open.
     private var toolbarIsShown: Bool {
         if releases.isEmpty { return true }
         switch layout {
-        case .coverFlow: return !tideEngaged
+        case .coverFlow: return !tideEngaged && !noticePanelShown
         case .grid: return toolbarFocus != nil || menu != nil || toolbarCalled
         }
     }
@@ -422,7 +425,8 @@ struct GalleryView: View {
                     onBrowse: { browsedReleaseID = $0 },
                     tape: ScaleTape(groups: entries.map(\.group)),
                     arrangement: GalleryArrangement(sort: sort, filter: filter),
-                    tideEngaged: $tideEngaged
+                    tideEngaged: $tideEngaged,
+                    noticePanelShown: $noticePanelShown
                 )
             case .grid:
                 gridView
