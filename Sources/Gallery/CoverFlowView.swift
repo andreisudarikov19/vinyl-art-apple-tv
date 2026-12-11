@@ -19,9 +19,11 @@ struct CoverReveal: Equatable {
 
 /// Classic Cover Flow browse mode: a 3D carousel of album covers with mirror
 /// reflections over black, with the tide behind the centered cover (spec 06).
-/// The whole view is one focusable control — left/right move through
+/// The carousel is one focusable control — left/right move through
 /// covers, center-click opens the record. Only a window of covers around the
-/// selection renders, so it scales to large collections.
+/// selection renders, so it scales to large collections. The one other
+/// control is the Discogs line on the scale's row, a swipe down from the
+/// covers (`GalleryNotice`).
 struct CoverFlowView: View {
     let releases: [CachedRelease]
     var onOpen: (CachedRelease) -> Void
@@ -41,11 +43,16 @@ struct CoverFlowView: View {
     /// True while the tide moves. The gallery toolbar fades with it, so the
     /// gallery owns the flag and the toolbar reads it.
     @Binding var tideEngaged: Bool
+    /// True while the Discogs panel is open. The gallery owns the flag: the
+    /// toolbar goes away under the panel.
+    @Binding var noticePanelShown: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedIndex: Int
     @State private var didGrabInitialFocus = false
     @FocusState private var focused: Bool
+    /// The Discogs line has focus.
+    @FocusState private var noticeFocused: Bool
 
     @Query private var preferences: [UserPreferences]
     @State private var tidePalette: HaloPalette = .placeholder
@@ -78,7 +85,8 @@ struct CoverFlowView: View {
         onBrowse: @escaping (Int) -> Void = { _ in },
         tape: ScaleTape = ScaleTape(groups: []),
         arrangement: GalleryArrangement? = nil,
-        tideEngaged: Binding<Bool>
+        tideEngaged: Binding<Bool>,
+        noticePanelShown: Binding<Bool> = .constant(false)
     ) {
         self.releases = releases
         self.onOpen = onOpen
@@ -88,6 +96,7 @@ struct CoverFlowView: View {
         self.tape = tape
         self.arrangement = arrangement
         _tideEngaged = tideEngaged
+        _noticePanelShown = noticePanelShown
         _selectedIndex = State(initialValue: GalleryArranger.index(of: landingID, in: releases))
     }
 
@@ -100,7 +109,8 @@ struct CoverFlowView: View {
     private let coverTop: CGFloat = 166
     /// The album title starts 20 pt under the reflection.
     private let titleGap: CGFloat = 20
-    /// The scale's box, 944 to 1016. The count is centred on it.
+    /// The scale's box, 944 to 1016. The count and the Discogs line are
+    /// centred on it, one at each margin.
     private let scaleBoxTop: CGFloat = 944
     private let scaleBoxHeight: CGFloat = 72
     /// The screen in points; the layout above is placed on it directly.
@@ -121,6 +131,10 @@ struct CoverFlowView: View {
             if !releases.isEmpty {
                 countLabel
                 scale
+                noticeScrim
+                noticePanel
+                // Over the ink, so the line in focus stays lit under its panel.
+                discogsNotice
             }
         }
         .ignoresSafeArea()
@@ -145,6 +159,12 @@ struct CoverFlowView: View {
                 cancelHaloIdleTimer()
             }
         }
+        .onChange(of: noticeFocused) { _, isFocused in
+            // Moving off the line closes its panel, so the covers are never
+            // steered behind it.
+            if !isFocused { setNoticePanel(false) }
+        }
+        .onDisappear { noticePanelShown = false }
         .onChange(of: reveal) { _, request in
             guard let request else { return }
             selectedIndex = min(max(request.index, 0), max(releases.count - 1, 0))
@@ -178,7 +198,7 @@ struct CoverFlowView: View {
 
     /// The focusable carousel: the cover row and the centred record's title
     /// block. Left and right move through covers, centre-click opens the
-    /// record.
+    /// record, and down moves focus to the Discogs line.
     private var carousel: some View {
         Button {
             if releases.indices.contains(selectedIndex) {
@@ -208,15 +228,13 @@ struct CoverFlowView: View {
         // record's name, worded as the mosaic words its tiles.
         .accessibilityLabel(current?.galleryAccessibilityLabel ?? String(localized: "No matches"))
         .onMoveCommand { direction in
-            switch direction {
-            case .left:
-                move(-1)
+            switch GalleryNotice.move(direction, from: .covers, isEmpty: releases.isEmpty) {
+            case .browse(let step):
+                move(step)
                 restartHaloIdleTimer()
-            case .right:
-                move(1)
-                restartHaloIdleTimer()
-            case .up: onMoveUp() // onMoveCommand consumes up; hand focus to the toolbar
-            default: break
+            case .toolbar: onMoveUp() // onMoveCommand consumes up; hand focus to the toolbar
+            case .focus(.notice): focusNotice() // and down: hand focus to the Discogs line
+            case .focus(.covers), .nothing: break
             }
         }
         // Grab focus only on the first appearance — not when the view
@@ -391,6 +409,66 @@ struct CoverFlowView: View {
         .accessibilityHidden(true)
     }
 
+    /// The Discogs attribution, which Discogs' API terms require beside its
+    /// data: the record screen's button, on the scale's row at the left
+    /// margin, across from the count. Selecting it shows a QR code of the
+    /// page of the record in view, as tvOS cannot open links. While the halo
+    /// is on it is hidden with the count, unless it has focus.
+    private var discogsNotice: some View {
+        Button {
+            // A press here is a press: the halo's count starts again.
+            restartHaloIdleTimer()
+            setNoticePanel(!noticePanelShown)
+        } label: {
+            DiscogsNoticeLabel()
+        }
+        .buttonStyle(DiscogsNoticeButtonStyle())
+        // Turns off tvOS's system focus block so only the label's own pill shows.
+        .focusEffectDisabled()
+        .focused($noticeFocused)
+        .accessibilityHint("Shows a QR code for this release on discogs.com.")
+        // Focus stays on the line while its panel is open, as nothing on the
+        // panel takes focus. Menu closes the panel and leaves focus here;
+        // with the panel closed, Menu calls the toolbar as it does on the covers.
+        .onExitCommand(perform: noticePanelShown ? { setNoticePanel(false) } : nil)
+        .onMoveCommand { direction in
+            // Up and Right go back to the covers. Left and Down are taken
+            // too, so focus does not wander off the screen.
+            if GalleryNotice.move(direction, from: .notice) == .focus(.covers) {
+                focused = true
+            }
+        }
+        .opacity(GalleryNotice.opacity(idle: tideEngaged, focused: noticeFocused))
+        .animation(.easeInOut(duration: 0.8), value: tideEngaged)
+        // The label keeps room for its focus pill at the sides; pull it back
+        // so the icon sits on the margin.
+        .padding(.leading, Theme.safeSide - DiscogsNoticeLabel.sidePadding)
+        .frame(height: scaleBoxHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, scaleBoxTop)
+    }
+
+    /// Ink over the whole Gallery while the Discogs panel is open.
+    private var noticeScrim: some View {
+        Theme.ink
+            .opacity(noticePanelShown ? GalleryNotice.scrim : 0)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// The Discogs panel for the record in view, centred over the dimmed
+    /// Gallery above the scale's row. Nothing on it takes focus.
+    @ViewBuilder
+    private var noticePanel: some View {
+        if noticePanelShown, let current {
+            DiscogsReleasePanel(releaseId: current.releaseId)
+                .frame(width: GalleryNotice.panelSize.width, height: GalleryNotice.panelSize.height)
+                .padding(.top, GalleryNotice.panelTop)
+                .transition(.opacity)
+        }
+    }
+
     private var flow: some View {
         ZStack {
             ForEach(visibleIndices, id: \.self) { index in
@@ -474,6 +552,25 @@ struct CoverFlowView: View {
 
     // MARK: - Behavior
 
+    /// Moves focus from the covers to the Discogs line. Asked for a moment
+    /// later, not inside the remote's own move, which tvOS is still settling
+    /// and would otherwise win. The halo stops first: it hides the line, and
+    /// tvOS gives no focus to what cannot be seen.
+    private func focusNotice() {
+        restartHaloIdleTimer()
+        Task { @MainActor in
+            noticeFocused = true
+        }
+    }
+
+    /// Shows or hides the Discogs panel over the Gallery.
+    private func setNoticePanel(_ shown: Bool) {
+        guard shown != noticePanelShown else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: GalleryNotice.panelFade)) {
+            noticePanelShown = shown
+        }
+    }
+
     private func move(_ delta: Int) {
         let next = max(0, min(releases.count - 1, selectedIndex + delta))
         guard next != selectedIndex else { return }
@@ -502,7 +599,8 @@ struct CoverFlowView: View {
         guard isAutoHalo, focused else { return }
         haloIdleTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(haloWait))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled,
+                  GalleryNotice.haloMayStart(coversFocused: focused, panelShown: noticePanelShown) else { return }
             tideEngaged = true
         }
     }
