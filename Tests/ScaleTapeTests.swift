@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 struct ScaleTapeTests {
     /// 7 records from 1975, 2 from 1976, 8 from 1977, at the closest pitch,

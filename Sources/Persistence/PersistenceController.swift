@@ -20,7 +20,7 @@ enum PersistenceController {
     static let preview: ModelContainer = makeInMemoryContainer()
 
     private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "VinylForAppleTV",
+        subsystem: Bundle.main.bundleIdentifier ?? "VinylFlow",
         category: "Persistence"
     )
 

@@ -1,7 +1,7 @@
 import CoreImage
 import Testing
 import UIKit
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 struct QRCodeTests {
     @Test func encodesAuthorizeURLThatScansBack() throws {

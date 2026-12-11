@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 struct TitleIdleLookTests {
     /// Distances from the needle's light, from beside it to well past a long title's end.

@@ -1,5 +1,5 @@
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 struct GalleryToolbarTests {
     @Test func menuRowsReturnFocusToTheirControl() {

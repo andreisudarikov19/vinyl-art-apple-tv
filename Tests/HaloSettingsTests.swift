@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 /// Finds the test bundle, where the fixture store is.
 private final class BundleMarker {}

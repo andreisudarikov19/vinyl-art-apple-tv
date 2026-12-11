@@ -1,4 +1,4 @@
-name: VinylForAppleTV
+name: VinylFlow
 
 options:
   deploymentTarget:
@@ -22,7 +22,7 @@ packages:
     exactVersion: "12.9.0"
 
 targets:
-  VinylForAppleTV:
+  VinylFlow:
     type: application
     platform: tvOS
     sources:
@@ -32,10 +32,10 @@ targets:
           - "**/*.example.swift"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.andreisudarikov.VinylForAppleTV
+        PRODUCT_BUNDLE_IDENTIFIER: com.andreisudarikov.VinylFlow
         TARGETED_DEVICE_FAMILY: "3"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: "Vinyl for Apple TV"
+        INFOPLIST_KEY_CFBundleDisplayName: "VinylFlow"
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: App Icon & Top Shelf Image
@@ -64,18 +64,18 @@ targets:
       # its normal path. Remove this line only together with that warning.
       - sdk: AppIntents.framework
 
-  VinylForAppleTVTests:
+  VinylFlowTests:
     type: bundle.unit-test
     platform: tvOS
     sources:
       - path: Tests
     dependencies:
-      - target: VinylForAppleTV
+      - target: VinylFlow
       # Same reason as the app target: Xcode runs the App Intents extractor here too.
       - sdk: AppIntents.framework
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.andreisudarikov.VinylForAppleTVTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.andreisudarikov.VinylFlowTests
         GENERATE_INFOPLIST_FILE: YES
 
 # Explicit shared scheme so Xcode's UI has something to pick. Without this
@@ -84,17 +84,17 @@ targets:
 # Xcode UI shows "no schemes to build for" even though xcodebuild on CLI
 # can still resolve the target by name.
 schemes:
-  VinylForAppleTV:
+  VinylFlow:
     build:
       targets:
-        VinylForAppleTV: all
-        VinylForAppleTVTests: [test]
+        VinylFlow: all
+        VinylFlowTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - VinylForAppleTVTests
+        - VinylFlowTests
     profile:
       config: Release
     analyze:

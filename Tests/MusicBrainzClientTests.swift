@@ -1,7 +1,7 @@
 import Foundation
 import os
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 @Suite(.serialized)
 struct MusicBrainzClientTests {

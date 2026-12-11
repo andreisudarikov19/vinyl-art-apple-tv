@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 /// Expected values come from design-handoff/specs/06-ambient-tide.md and the
 /// formulas in Tide.swift; the reach figures are worked out from those formulas.

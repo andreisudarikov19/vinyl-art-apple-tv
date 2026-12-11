@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 struct PersistenceControllerTests {
     private func makeTemporaryDirectory() throws -> URL {

@@ -13,7 +13,7 @@ struct DiscogsCredentials: Codable, Sendable, Equatable {
 /// Keeps the sign-in in the keychain under `service`. The app uses
 /// `standard`; tests pass a throwaway service so they never touch it.
 struct DiscogsCredentialsStore: Sendable {
-    static let standard = DiscogsCredentialsStore(service: "com.andreisudarikov.VinylForAppleTV.discogs")
+    static let standard = DiscogsCredentialsStore(service: "com.andreisudarikov.VinylFlow.discogs")
 
     let service: String
     private let account = "oauth-credentials"

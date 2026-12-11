@@ -41,7 +41,7 @@ struct AboutView: View {
                 .font(Theme.mono(Theme.Size.small, medium: true))
                 .tracking(Theme.Size.small * Theme.eyebrowTracking)
                 .foregroundStyle(Theme.yolk)
-            Text("Vinyl for Apple TV")
+            Text("VinylFlow")
                 .font(Theme.serif(Theme.Size.screenTitle))
                 .tracking(-Theme.Size.screenTitle * 0.02)
                 .foregroundStyle(Theme.text)

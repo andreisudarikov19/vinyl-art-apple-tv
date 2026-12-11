@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 private func makeReleaseDetail(tracklist: [[String: Any]]) throws -> ReleaseDetail {
     let object: [String: Any] = ["id": 1, "title": "Album", "tracklist": tracklist]
