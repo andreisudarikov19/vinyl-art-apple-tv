@@ -108,9 +108,9 @@ extension View {
     }
 }
 
-/// Draws the line's letters in the needle's light. The line itself keeps its
-/// place and size; its letters cut the light out, so there is nothing behind
-/// them and their edges are the text's own.
+/// Draws the line's letters in the needle's light. The line is laid out
+/// once, as in use, and the light is painted over it only where its letters
+/// are, so there is nothing behind them and their edges are the text's own.
 private struct NeedleLitLine: ViewModifier {
     let ink: TitleIdleLook.Ink
     let idle: Bool
@@ -124,17 +124,19 @@ private struct NeedleLitLine: ViewModifier {
     func body(content: Content) -> some View {
         let lit = idle && contrast != .increased
         content
-            .hidden()
             .overlay {
                 NeedleLight(ink: ink, idle: lit ? 1 : 0, light: light)
                     .padding(-Self.overhang)
-                    .mask { content.padding(Self.overhang) }
+                    .blendMode(.sourceAtop)
                     // Up with the needle's glow, out with it on the first press.
                     .animation(
                         .easeInOut(duration: lit ? ScaleNeedleGlow.glowIn : ScaleNeedleGlow.glowOut),
                         value: lit
                     )
+                    .allowsHitTesting(false)
             }
+            // The light is cut by this line's letters alone, not by what is under them.
+            .compositingGroup()
     }
 }
 
