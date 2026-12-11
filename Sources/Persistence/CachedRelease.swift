@@ -15,7 +15,7 @@ final class CachedRelease {
     var artistDisplayName: String
     var year: Int
 
-    /// Parsed from Discogs `date_added`; drives "Recently added" sort and
+    /// Parsed from Discogs `date_added`; drives the "Added" sort and
     /// delta refresh (compared against `UserPreferences.lastSyncDate`).
     var dateAdded: Date
 

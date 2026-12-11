@@ -52,7 +52,8 @@ enum ToolbarRules {
 
 /// Fixed widths of the toolbar's slots, in points (spec 02, Layout).
 enum ToolbarSize {
-    static let sort: CGFloat = 330
+    /// Fits the longest order's name, "Added", in Semibold.
+    static let sort: CGFloat = 200
     static let genre: CGFloat = 440
     static let suggest: CGFloat = 212
     static let view: CGFloat = 160
@@ -517,7 +518,7 @@ struct GalleryToolbar<Settings: View>: View {
     }
 
     private var sortPanel: some View {
-        ToolbarPanel(width: 400) {
+        ToolbarPanel(width: 280) {
             ForEach(GallerySort.allCases, id: \.self) { option in
                 MenuRow(
                     title: option.displayName,
