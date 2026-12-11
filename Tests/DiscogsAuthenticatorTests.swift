@@ -2,7 +2,7 @@ import Foundation
 import os
 import Security
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 /// Each test keeps its sign-in under a keychain service of its own, removed
 /// afterwards, so the app's stored sign-in is never touched.
@@ -11,7 +11,7 @@ import Testing
 final class DiscogsAuthenticatorTests {
     private typealias Responder = @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)
 
-    private let store = DiscogsCredentialsStore(service: "com.andreisudarikov.VinylForAppleTV.tests.\(UUID().uuidString)")
+    private let store = DiscogsCredentialsStore(service: "com.andreisudarikov.VinylFlow.tests.\(UUID().uuidString)")
     private let signedIn = DiscogsCredentials(username: "tester", accessToken: "access", accessTokenSecret: "accessSecret")
 
     deinit {
@@ -232,8 +232,8 @@ final class DiscogsAuthenticatorTests {
 /// Each test keeps its sign-in under a keychain service of its own and its
 /// launch marker in a defaults suite of its own, both removed afterwards.
 final class DiscogsCredentialsStoreTests {
-    private let store = DiscogsCredentialsStore(service: "com.andreisudarikov.VinylForAppleTV.tests.\(UUID().uuidString)")
-    private let suiteName = "com.andreisudarikov.VinylForAppleTV.tests.\(UUID().uuidString)"
+    private let store = DiscogsCredentialsStore(service: "com.andreisudarikov.VinylFlow.tests.\(UUID().uuidString)")
+    private let suiteName = "com.andreisudarikov.VinylFlow.tests.\(UUID().uuidString)"
     private let defaults: UserDefaults
     private let signedIn = DiscogsCredentials(username: "tester", accessToken: "access", accessTokenSecret: "accessSecret")
 

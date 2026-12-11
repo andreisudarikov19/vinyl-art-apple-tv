@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 @main
-struct VinylForAppleTVApp: App {
+struct VinylFlowApp: App {
     init() {
         // Runs before the scene's model container creates the store, so its
         // absence still marks a fresh install, and before RootView reads the

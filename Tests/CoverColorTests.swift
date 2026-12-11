@@ -1,7 +1,7 @@
 import SwiftUI
 import Testing
 import UIKit
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 private let red = RGB(r: 220 / 255, g: 30 / 255, b: 30 / 255)
 private let blue = RGB(r: 30 / 255, g: 30 / 255, b: 220 / 255)

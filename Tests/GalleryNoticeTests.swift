@@ -1,6 +1,6 @@
 import SwiftUI
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 struct GalleryNoticeTests {
     @Test func leftAndRightOnTheCoversBrowse() {

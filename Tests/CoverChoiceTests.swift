@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 private func flat(_ r: Double, _ g: Double, _ b: Double) -> [RGB] {
     [RGB](repeating: RGB(r: r, g: g, b: b), count: CoverChoice.thumbnailSide * CoverChoice.thumbnailSide)

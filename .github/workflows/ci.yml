@@ -101,8 +101,8 @@ jobs:
           mkdir -p build
           # xcbeautify shows only warnings and errors; the full build log is uploaded on failure.
           xcodebuild build-for-testing \
-            -project VinylForAppleTV.xcodeproj \
-            -scheme VinylForAppleTV \
+            -project VinylFlow.xcodeproj \
+            -scheme VinylFlow \
             -destination "platform=tvOS Simulator,id=$SIMULATOR_UDID" \
             2>&1 | tee build/build.log | xcbeautify --quiet --renderer github-actions
 
@@ -112,8 +112,8 @@ jobs:
         run: |
           # Six suites share the global StubURLProtocol.responder, so tests must not run in parallel (#78).
           xcodebuild test-without-building \
-            -project VinylForAppleTV.xcodeproj \
-            -scheme VinylForAppleTV \
+            -project VinylFlow.xcodeproj \
+            -scheme VinylFlow \
             -destination "platform=tvOS Simulator,id=$SIMULATOR_UDID" \
             -parallel-testing-enabled NO \
             -resultBundlePath build/TestResults.xcresult

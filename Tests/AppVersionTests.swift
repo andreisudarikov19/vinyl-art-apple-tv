@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import VinylForAppleTV
+@testable import VinylFlow
 
 struct AppVersionTests {
     @Test func showsTheVersionAndTheBuild() {
