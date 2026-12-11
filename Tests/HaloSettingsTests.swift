@@ -167,6 +167,7 @@ struct HaloSettingsTests {
         #expect(prefs.haloSettings.coverView == .off)
         #expect(!prefs.haloSettings.manualCoverHaloOn)
         #expect(prefs.haloSettings.wait == .fifteenSeconds)
+        #expect(prefs.haloSettings.titleLight == .medium)
 
         // And the wait can then be changed and kept.
         prefs.haloSettings.wait = .oneMinute
@@ -175,6 +176,121 @@ struct HaloSettingsTests {
         let reread = try #require(try again.fetch(FetchDescriptor<UserPreferences>()).first)
         #expect(reread.haloSettings.wait == .oneMinute)
         #expect(reread.haloSettings.trackList == .on)
+    }
+
+    // MARK: - The title light (#244)
+
+    @Test func theTitleLightIsMediumUntilChanged() {
+        #expect(HaloSettings().titleLight == .medium)
+        #expect(HaloSettings.migrated(fromAutoEngage: false).titleLight == .medium)
+        #expect(HaloSettings.migrated(fromAutoEngage: true).titleLight == .medium)
+    }
+
+    @Test func theTitleLightsAreSubtleMediumAndStrong() {
+        #expect(HaloSettings.TitleLight.allCases == [.subtle, .medium, .strong])
+        #expect(HaloSettings.TitleLight.allCases.map(\.displayName) == ["Subtle", "Medium", "Strong"])
+    }
+
+    @Test func selectingTheTitleLightCyclesThroughAllThreeAndRoundAgain() {
+        var settings = HaloSettings()
+        settings.cycleTitleLight()
+        #expect(settings.titleLight == .strong)
+        settings.cycleTitleLight()
+        #expect(settings.titleLight == .subtle)
+        settings.cycleTitleLight()
+        #expect(settings.titleLight == .medium)
+    }
+
+    @Test func changingTheTitleLightLeavesTheSwitchesAndTheWaitAlone() {
+        var settings = HaloSettings.migrated(fromAutoEngage: false)
+        settings.trackList = .on
+        settings.wait = .oneMinute
+        let before = settings
+        settings.cycleTitleLight()
+        settings.titleLight = before.titleLight
+        #expect(settings == before)
+    }
+
+    @Test func settingsEncodedBeforeTheTitleLightDecodeWithMediumAndTheirWait() throws {
+        let old = Data(#"{"gallery":"off","trackList":"on","coverView":"off","manualCoverHaloOn":false,"wait":60}"#.utf8)
+        let settings = try JSONDecoder().decode(HaloSettings.self, from: old)
+        #expect(settings.gallery == .off)
+        #expect(settings.trackList == .on)
+        #expect(settings.coverView == .off)
+        #expect(!settings.manualCoverHaloOn)
+        #expect(settings.wait == .oneMinute)
+        #expect(settings.titleLight == .medium)
+    }
+
+    @Test func aTitleLightThisBuildDoesNotKnowDecodesAsMedium() throws {
+        for odd in [#""off""#, #""blinding""#, "3", "null"] {
+            let data = Data(#"{"gallery":"on","trackList":"on","coverView":"on","manualCoverHaloOn":true,"wait":30,"titleLight":\#(odd)}"#.utf8)
+            let settings = try JSONDecoder().decode(HaloSettings.self, from: data)
+            #expect(settings.trackList == .on)
+            #expect(settings.wait == .thirtySeconds)
+            #expect(settings.titleLight == .medium)
+        }
+    }
+
+    @Test func theTitleLightSurvivesEncodingAndDecoding() throws {
+        for light in HaloSettings.TitleLight.allCases {
+            var settings = HaloSettings()
+            settings.titleLight = light
+            let decoded = try JSONDecoder().decode(HaloSettings.self, from: JSONEncoder().encode(settings))
+            #expect(decoded == settings)
+        }
+    }
+
+    @Test func theTitleLightSurvivesReopeningTheStore() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "x.store")
+
+        do {
+            let context = ModelContext(PersistenceController.makeContainer(at: url))
+            let prefs = UserPreferences()
+            prefs.haloSettings.titleLight = .strong
+            context.insert(prefs)
+            try context.save()
+        }
+
+        let context = ModelContext(PersistenceController.makeContainer(at: url))
+        let prefs = try #require(try context.fetch(FetchDescriptor<UserPreferences>()).first)
+        #expect(prefs.haloSettings.titleLight == .strong)
+    }
+
+    /// The fixture is a store written by version 0.30.7 with the wait and
+    /// before the title light, with the halo settings stored: Gallery off,
+    /// track list on, cover view off, a wait of one minute, and the glass
+    /// lens scale. Opening it must add the title light without losing the row.
+    @Test func aStoreFromBeforeTheTitleLightOpensWithMediumAndKeepsEverythingElse() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "x.store")
+        let fixture = try #require(
+            Bundle(for: BundleMarker.self).url(forResource: "HaloSettingsBeforeTitleLight", withExtension: "store")
+        )
+        try FileManager.default.copyItem(at: fixture, to: url)
+
+        let context = ModelContext(PersistenceController.makeContainer(at: url))
+        let prefs = try #require(try context.fetch(FetchDescriptor<UserPreferences>()).first)
+        #expect(prefs.discogsUsername == "tester")
+        #expect(prefs.scaleStyle == .glassLens)
+        #expect(prefs.storedHaloSettings != nil)
+        #expect(prefs.haloSettings.gallery == .off)
+        #expect(prefs.haloSettings.trackList == .on)
+        #expect(prefs.haloSettings.coverView == .off)
+        #expect(!prefs.haloSettings.manualCoverHaloOn)
+        #expect(prefs.haloSettings.wait == .oneMinute)
+        #expect(prefs.haloSettings.titleLight == .medium)
+
+        // And the title light can then be changed and kept.
+        prefs.haloSettings.titleLight = .subtle
+        try context.save()
+        let again = ModelContext(PersistenceController.makeContainer(at: url))
+        let reread = try #require(try again.fetch(FetchDescriptor<UserPreferences>()).first)
+        #expect(reread.haloSettings.titleLight == .subtle)
+        #expect(reread.haloSettings.wait == .oneMinute)
     }
 
     @Test func existingStoreOpensWithTheMigratedValuesFromAutoEngageOff() throws {

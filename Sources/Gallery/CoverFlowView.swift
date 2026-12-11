@@ -72,6 +72,11 @@ struct CoverFlowView: View {
         (preferences.first?.haloSettings ?? HaloSettings()).wait.seconds
     }
 
+    /// How strongly the needle lights the title, Ambient halo › Title light.
+    private var titleLight: HaloSettings.TitleLight {
+        (preferences.first?.haloSettings ?? HaloSettings()).titleLight
+    }
+
     /// `landingID` is the record the cover flow opens on, at launch and when
     /// the Grid gives way to it. It is read once, when the view is made: the
     /// cover is there from the first frame, with no glide from the first
@@ -508,7 +513,8 @@ struct CoverFlowView: View {
 
     /// The album title leads (Fraunces 52/56, text colour) and the artist
     /// follows (Inter 29/36, body colour): title 821 to 877, artist 883 to 919.
-    /// While the halo is on, the needle lights both (`TitleIdleLook`).
+    /// While the halo is on, the needle lights both (`TitleIdleLook`), as
+    /// strongly as Settings says.
     private var metadata: some View {
         VStack(spacing: 6) {
             Text(current?.title ?? "")
@@ -517,13 +523,13 @@ struct CoverFlowView: View {
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .frame(height: 56)
-                .litByNeedle(TitleIdleLook.title, idle: tideEngaged, light: needleLight)
+                .litByNeedle(TitleIdleLook.title(titleLight), idle: tideEngaged, light: needleLight)
             Text(current?.artistDisplayName ?? "")
                 .font(Theme.sans(Theme.Size.control))
                 .foregroundStyle(Theme.body)
                 .lineLimit(1)
                 .frame(height: 36)
-                .litByNeedle(TitleIdleLook.artist, idle: tideEngaged, light: needleLight)
+                .litByNeedle(TitleIdleLook.artist(titleLight), idle: tideEngaged, light: needleLight)
         }
         .padding(.horizontal, Theme.safeSide)
     }
