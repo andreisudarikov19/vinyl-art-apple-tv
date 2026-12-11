@@ -299,7 +299,7 @@ struct MosaicGridView: View {
         let frame = GridLook.noticeFrame
         let covered = grid.cardCoversNotice(index: index, topRow: topRow)
         return Text(DiscogsNotice.text)
-            .font(Theme.sans(Theme.Size.small))
+            .font(Theme.sans(GridLook.noticeTextSize))
             .foregroundStyle(Theme.quiet)
             .lineLimit(1)
             .frame(width: frame.width, height: frame.height)
@@ -461,7 +461,9 @@ enum GridLook {
 
     /// The Discogs line: a pill at the left margin, centred where the count
     /// is on the scale's row.
-    static let noticeFrame = CGRect(x: Theme.safeSide, y: scaleTop + 50 - 22, width: 332, height: 44)
+    /// Half the size of the Gallery's line: 12.5 pt type in a pill 22 pt high.
+    static let noticeTextSize: CGFloat = 12.5
+    static let noticeFrame = CGRect(x: Theme.safeSide, y: scaleTop + 50 - 11, width: 166, height: 22)
 
     static let rowGlide: TimeInterval = 0.3
     /// Ink over the wall at idle.

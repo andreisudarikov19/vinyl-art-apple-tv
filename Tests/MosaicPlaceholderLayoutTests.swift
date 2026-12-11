@@ -127,7 +127,7 @@ struct GridMeasuresTests {
         let line = GridLook.noticeFrame
         #expect(line.minX == 80)
         #expect(line.midY == GridLook.scaleTop + 50)
-        #expect(line.height == 44)
+        #expect(line.height == 22)
     }
 
     @Test func theCardStandsOnTheDiscogsLineOnlyInTheLastRowsFirstTwoColumns() {
