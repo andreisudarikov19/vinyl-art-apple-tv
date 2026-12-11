@@ -122,4 +122,22 @@ struct GridMeasuresTests {
         #expect(abs(middle.midX - cell.midX) < 0.001)
         #expect(abs(middle.minY + 10 + 161 - cell.midY) < 0.001)
     }
+
+    @Test func theDiscogsLineIsLevelWithTheCountAtTheLeftMargin() {
+        let line = GridLook.noticeFrame
+        #expect(line.minX == 80)
+        #expect(line.midY == GridLook.scaleTop + 50)
+        #expect(line.height == 44)
+    }
+
+    @Test func theCardStandsOnTheDiscogsLineOnlyInTheLastRowsFirstTwoColumns() {
+        // 35 records are five rows; with the last in focus, it is the fourth on screen.
+        let wall = GridMeasures(size: CGSize(width: 1920, height: 1080), count: 35)
+        #expect(wall.cardCoversNotice(index: 28, topRow: 1))
+        #expect(wall.cardCoversNotice(index: 29, topRow: 1))
+        #expect(!wall.cardCoversNotice(index: 30, topRow: 1))
+        // The third row on screen is clear of it, and so is the first.
+        #expect(!wall.cardCoversNotice(index: 21, topRow: 1))
+        #expect(!wall.cardCoversNotice(index: 0, topRow: 0))
+    }
 }

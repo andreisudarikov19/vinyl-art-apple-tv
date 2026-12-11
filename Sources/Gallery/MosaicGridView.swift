@@ -11,7 +11,8 @@ import SwiftUI
 /// It keeps its own place in the collection (`index`) and moves the wall
 /// under the focus, so the row in focus is the second of the four wherever
 /// the ends of the wall allow. The toolbar is the Gallery's: it is on screen
-/// only while it has focus, which the parent decides.
+/// only while it has focus, which the parent decides. The Discogs line in
+/// the bottom left corner is a mark, not a control.
 struct MosaicGridView: View {
     let releases: [CachedRelease]
     var onOpen: (CachedRelease) -> Void
@@ -81,6 +82,7 @@ struct MosaicGridView: View {
                     scaleLayer(grid)
                     toolbarFade
                     chip
+                    notice(grid)
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .clipped()
@@ -232,9 +234,9 @@ struct MosaicGridView: View {
     private var scale: some View {
         switch preferences.first?.scaleStyle ?? .slideRule {
         case .slideRule:
-            SlideRuleScale(tape: tape, current: index, total: releases.count, idle: false)
+            SlideRuleScale(tape: tape, current: index, total: releases.count, idle: false, clearEnds: GalleryNotice.scaleClearance)
         case .glassLens:
-            GlassLensScale(tape: tape, current: index, total: releases.count, idle: false)
+            GlassLensScale(tape: tape, current: index, total: releases.count, idle: false, clearEnds: GalleryNotice.scaleClearance)
         }
     }
 
@@ -285,6 +287,29 @@ struct MosaicGridView: View {
             .animation(.easeInOut(duration: GridLook.toolbarFade), value: toolbarShown)
             .accessibilityLabel("Filtered by \(filterStyle.map { "\(genre), \($0)" } ?? genre)")
         }
+    }
+
+    /// The Discogs attribution, which Discogs' API terms require beside its
+    /// data: a small pill at the left margin, level with the count across
+    /// from it, and on screen whether the scale is or not. Not a control: it
+    /// takes no focus, so it carries no QR icon. It is drawn over the
+    /// scale's dark fade, so it dims itself at idle, as far as the wall does.
+    /// It gives way while the card stands on it.
+    private func notice(_ grid: GridMeasures) -> some View {
+        let frame = GridLook.noticeFrame
+        let covered = grid.cardCoversNotice(index: index, topRow: topRow)
+        return Text(DiscogsNotice.text)
+            .font(Theme.sans(Theme.Size.small))
+            .foregroundStyle(Theme.quiet)
+            .lineLimit(1)
+            .frame(width: frame.width, height: frame.height)
+            .background(Theme.ink.opacity(0.82), in: Capsule())
+            .opacity(idle ? 1 - GridLook.idleDim : 1)
+            .animation(.easeInOut(duration: idle ? GridLook.idleIn : GridLook.idleOut), value: idle)
+            .opacity(covered ? 0 : 1)
+            .animation(.easeInOut(duration: GridLook.scaleFade), value: covered)
+            .position(x: frame.midX, y: frame.midY)
+            .allowsHitTesting(false)
     }
 
     // MARK: - Behaviour
@@ -434,6 +459,10 @@ enum GridLook {
     /// Seconds the scale stays after the last press.
     static let scaleStay: TimeInterval = 3
 
+    /// The Discogs line: a pill at the left margin, centred where the count
+    /// is on the scale's row.
+    static let noticeFrame = CGRect(x: Theme.safeSide, y: scaleTop + 50 - 22, width: 332, height: 44)
+
     static let rowGlide: TimeInterval = 0.3
     /// Ink over the wall at idle.
     static let idleDim = 0.74
@@ -509,6 +538,12 @@ struct GridMeasures: Equatable {
         x = min(max(x, Theme.safeSide), size.width - Theme.safeSide - card.width)
         y = min(max(y, Theme.safeTopBottom), size.height - Theme.safeTopBottom - card.height)
         return CGRect(x: x, y: y, width: card.width, height: card.height)
+    }
+
+    /// The card for `index` stands on the Discogs line: only in the last row
+    /// on screen, in the first two columns.
+    func cardCoversNotice(index: Int, topRow: Int) -> Bool {
+        cardFrame(index: index, topRow: topRow).intersects(GridLook.noticeFrame)
     }
 }
 
