@@ -227,6 +227,7 @@ struct CoverFlowView: View {
         // One control for the whole carousel, so it takes the centred
         // record's name, worded as the mosaic words its tiles.
         .accessibilityLabel(current?.galleryAccessibilityLabel ?? String(localized: "No matches"))
+        .accessibilityHint(releases.isEmpty ? "" : "Swipe left or right to move through your records. Swipe down for the Discogs line.")
         .onMoveCommand { direction in
             switch GalleryNotice.move(direction, from: .covers, isEmpty: releases.isEmpty) {
             case .browse(let step):
