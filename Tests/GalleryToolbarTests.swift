@@ -29,6 +29,6 @@ struct GalleryToolbarTests {
     }
 
     @Test func sortIsOrderedWithGenreLast() {
-        #expect(GallerySort.allCases.map(\.displayName) == ["Recently added", "Artist", "Album", "Year", "Genre"])
+        #expect(GallerySort.allCases.map(\.displayName) == ["Added", "Artist", "Album", "Year", "Genre"])
     }
 }

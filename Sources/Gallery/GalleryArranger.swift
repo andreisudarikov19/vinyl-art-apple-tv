@@ -3,7 +3,7 @@ import Foundation
 extension GallerySort {
     var displayName: String {
         switch self {
-        case .recentlyAdded: return "Recently added"
+        case .recentlyAdded: return "Added"
         case .artist: return "Artist"
         case .album: return "Album"
         case .year: return "Year"
@@ -155,7 +155,7 @@ enum GalleryArranger {
         }
     }
 
-    /// The year a record was added, for the recently added sort's scale.
+    /// The year a record was added, for the Added sort's scale.
     private static func addedYear(_ release: CachedRelease) -> Int {
         Calendar.current.component(.year, from: release.dateAdded)
     }
