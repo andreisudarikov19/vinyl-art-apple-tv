@@ -53,6 +53,12 @@ enum GalleryNotice {
         focused ? 1 : ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.count, idle: idle ? 1 : 0)
     }
 
+    /// The scale's tape keeps this much clear at each end of its 1200 pt box,
+    /// which starts at 360 pt: the line in focus is a pill that ends at
+    /// 436 pt, and the tape starts 8 pt past it. Without this a label of the
+    /// tape runs under the line's last word.
+    static let scaleClearance: CGFloat = 84
+
     /// The panel over the Gallery: as wide as on the record screen, and as
     /// tall as fits between the top margin and the scale's row, so the line
     /// in focus stays in view under it.

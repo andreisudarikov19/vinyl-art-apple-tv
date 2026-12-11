@@ -11,6 +11,9 @@ struct SlideRuleScale: View {
     let total: Int
     /// The ambient halo is on: the tape fades, the reading drops to 70%, the needle glows.
     let idle: Bool
+    /// Points at each end of the box the tape keeps clear, for what stands
+    /// there: the Discogs line of the Gallery and the Grid.
+    var clearEnds: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// True just after a press, while the tape glides: the needle dims slightly.
@@ -28,18 +31,7 @@ struct SlideRuleScale: View {
         )
         .frame(width: Self.size.width, height: Self.size.height)
         // Labels and ticks fade at the ends of the box, never by changing colour.
-        .mask(
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0),
-                    .init(color: .white, location: 0.1),
-                    .init(color: .white, location: 0.9),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        )
+        .mask(ScaleEndFade.mask(clear: clearEnds, width: Self.size.width))
         // The glide: a fixed half second, however far the tape moves. With
         // Reduce Motion, the tape cross-fades to its new place instead.
         .id(reduceMotion ? current : 0)

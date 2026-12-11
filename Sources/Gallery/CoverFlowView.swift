@@ -380,9 +380,15 @@ struct CoverFlowView: View {
         Group {
             switch preferences.first?.scaleStyle ?? .slideRule {
             case .slideRule:
-                SlideRuleScale(tape: tape, current: selectedIndex, total: releases.count, idle: tideEngaged)
+                SlideRuleScale(
+                    tape: tape, current: selectedIndex, total: releases.count, idle: tideEngaged,
+                    clearEnds: GalleryNotice.scaleClearance
+                )
             case .glassLens:
-                GlassLensScale(tape: tape, current: selectedIndex, total: releases.count, idle: tideEngaged)
+                GlassLensScale(
+                    tape: tape, current: selectedIndex, total: releases.count, idle: tideEngaged,
+                    clearEnds: GalleryNotice.scaleClearance
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)

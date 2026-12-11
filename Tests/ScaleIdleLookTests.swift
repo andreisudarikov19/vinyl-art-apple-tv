@@ -3,6 +3,20 @@ import Testing
 @testable import VinylForAppleTV
 
 struct ScaleIdleLookTests {
+    @Test func theTapeFadesOverTheOuterTenthWhenNothingStandsAtItsEnds() {
+        let reach = ScaleEndFade.reach(clear: 0, width: 1200)
+        #expect(reach.gone == 0)
+        #expect(reach.whole == 0.1)
+    }
+
+    @Test func theTapeIsGoneUnderTheDiscogsLineAndWholeSoonAfter() {
+        let reach = ScaleEndFade.reach(clear: Double(GalleryNotice.scaleClearance), width: 1200)
+        // The box starts at 360 pt; the line in focus ends at 436 pt.
+        #expect(360 + reach.gone * 1200 >= 436)
+        #expect(abs(reach.whole - reach.gone - ScaleEndFade.rise) < 1e-9)
+        #expect(reach.whole < 0.15)
+    }
+
     @Test func fullyInUseEverythingIsFullBright() {
         #expect(ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.tape, idle: 0) == 1)
         #expect(ScaleIdleLook.opacity(idleLevel: ScaleIdleLook.reading, idle: 0) == 1)
